@@ -116,7 +116,8 @@ const server = http.createServer((req, res) => {
 
   const filePath = resolveSafe(urlPath);
   if (!filePath) {
-    log('refused path traversal:', urlPath);
+    // Covers both refusals: an escaping path and a dot-segment like /.git/config.
+    log('refused unsafe path:', urlPath);
     send(res, 400, 'Bad Request', { 'Content-Type': 'text/plain; charset=utf-8' });
     return;
   }
