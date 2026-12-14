@@ -1,7 +1,7 @@
 {
   "engineVersion": "0.1.0",
   "build": "phase-1",
-  "generatedAt": "2026-12-14T06:14:52.850Z",
+  "generatedAt": "2026-12-14T06:25:11.360Z",
   "node": "v22.22.3",
   "totals": {
     "total": 102,
@@ -24,13 +24,13 @@
           "name": "a fresh engine reports no modules and no active session",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "create() throws on a non-object argument",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "an unknown evidence-policy key is rejected rather than ignored",
@@ -122,7 +122,7 @@
           "name": "quran-reference verifies its dataset against the core table (114 / 6236)",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "quran-reference refuses to hand out Quran text",
@@ -146,7 +146,7 @@
           "name": "runtime_determined rules stay unverified while no model is attached",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 2
         },
         {
           "name": "attaching model calibration resolves runtime_determined status from data, not code",
@@ -226,7 +226,7 @@
           "name": "ayahEnd before ayahStart is rejected",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "boundary ayahs are accepted (1:1, 1:7, 114:6, 2:286)",
@@ -238,7 +238,7 @@
           "name": "getActiveSession() is a snapshot: mutating it does not corrupt the engine",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         }
       ]
     },
@@ -275,7 +275,7 @@
           "name": "invalid surah and ayah are rejected",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "out-of-range confidence is rejected (below 0, above 1, NaN)",
@@ -287,7 +287,7 @@
           "name": "non-numeric confidence is rejected",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "null confidence is allowed and preserved as null",
@@ -409,7 +409,7 @@
           "name": "demo observations are flagged and cannot become possible_issue",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "a demo-only report is marked as demo and excluded from assessed totals",
@@ -421,7 +421,7 @@
           "name": "a mixed report is labelled mixed and demo entries stay out of assessed counts",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         }
       ]
     },
@@ -434,25 +434,25 @@
           "name": "finishSession() produces a schema v1 report with score null",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "finishSession() without a session is a state error",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "an empty session reports insufficient_data rather than a pass",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "the report carries a teacher disclaimer and known limitations",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "the report records the evidence policy that produced it",
@@ -464,7 +464,7 @@
           "name": "evaluation module enriches observations with rule context",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "the report is JSON-serialisable and round-trips",
@@ -743,7 +743,7 @@
           "name": "a realistic session produces a coherent report and feedback",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 4
         }
       ]
     }

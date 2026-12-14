@@ -47,13 +47,19 @@ Two consequences you should know up front:
 STE is plain HTML/CSS/JavaScript. No build, no npm install, no bundler.
 
 ```bash
-# from the repository root
-python3 -m http.server 8100
-# then open: http://localhost:8100/Salamot-Tajweed-Engine/ste-test.html
+# from the repository root — serves the console at / (no directory listing)
+node Salamot-Tajweed-Engine/dev-server.js 8100
+# then open: http://localhost:8100/  → redirects to the test console
 ```
 
 A local server is required because the page fetches its JSON datasets — `file://` will not
 work.
+
+`python3 -m http.server` also works, but you must then open the full path
+(`/Salamot-Tajweed-Engine/ste-test.html`) and it will show a directory listing at `/`.
+`dev-server.js` exists so the root lands on the app, sets correct JSON MIME types
+(`fetch().json()` can fail on `text/plain`), disables caching, and refuses `.git/`, dotfiles
+and path traversal. It is a development tool: static, read-only, no dependencies.
 
 Run the tests:
 
