@@ -1,0 +1,751 @@
+{
+  "engineVersion": "0.1.0",
+  "build": "phase-1",
+  "generatedAt": "2026-12-14T06:14:52.850Z",
+  "node": "v22.22.3",
+  "totals": {
+    "total": 102,
+    "passed": 102,
+    "failed": 0
+  },
+  "groups": [
+    {
+      "group": "Engine initialisation",
+      "passed": 7,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "create() returns an engine with the expected identity",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a fresh engine reports no modules and no active session",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "create() throws on a non-object argument",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "an unknown evidence-policy key is rejected rather than ignored",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a bad minAiConfidenceForIssue is rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "engine:ready reaches embedders through the onReady hook",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a listener attached after create() does not retro-fire",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Module registration",
+      "passed": 7,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "registerModule() publishes a ready module with capabilities",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "duplicate module registration is refused and emitted as module:rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "module without a version is refused",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "module with an illegal name is refused",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "module that fails its own validation is refused",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "an unmet dependency marks the module blocked, not ready",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "getModule() returns null for an unknown name",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Real module set",
+      "passed": 8,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "all seven STE modules register successfully",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "quran-reference verifies its dataset against the core table (114 / 6236)",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "quran-reference refuses to hand out Quran text",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "tajweed-rules loads the catalog with no schema problems and no duplicate ids",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "NO rule claims \"validated\" in Phase 1",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "runtime_determined rules stay unverified while no model is attached",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "attaching model calibration resolves runtime_determined status from data, not code",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "every rule declares why it is not yet validated",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Events",
+      "passed": 4,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "on() returns an unsubscribe function that actually detaches",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "off() detaches a named handler",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "on() rejects a non-function handler",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a throwing listener cannot break the engine and is reported on the error event",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Sessions",
+      "passed": 7,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "startSession() builds a session with the right target",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "a second startSession() while one is active is a state error",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "surah 0, 115 and a non-integer are rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "an ayah beyond the surah length is rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "ayahEnd before ayahStart is rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "boundary ayahs are accepted (1:1, 1:7, 114:6, 2:286)",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "getActiveSession() is a snapshot: mutating it does not corrupt the engine",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "group": "Observation validation",
+      "passed": 11,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "addObservation() without a session is a state error",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a minimal valid observation is accepted and normalised",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "invalid status is rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "invalid source is rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "invalid surah and ayah are rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "out-of-range confidence is rejected (below 0, above 1, NaN)",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "non-numeric confidence is rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "null confidence is allowed and preserved as null",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "an inverted audio range is rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a negative word index is rejected",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "validateObservation() reports field-level errors without throwing",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "group": "Evidence policy (core guarantee)",
+      "passed": 13,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "a bare AI claim with no corroboration is downgraded to uncertain",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "high AI confidence alone can NEVER produce a possible_issue",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "two independent sources still fail: the rule itself is unvalidated",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a not_supported rule is refused even with every other condition satisfied",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "an unknown rule id is refused",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "downgrades are announced on observation:downgraded, not hidden",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "the gate CAN pass when a rule is validated (proves the gate is not a hard block)",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the gate refuses an AI claim with no audio range",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the gate refuses an audio range shorter than the minimum",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a manual observation without a verifier is refused",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a manual observation by a named verifier passes (teacher authority)",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a \"match\" on a not_supported rule is downgraded to uncertain (cannot claim a pass)",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "match and uncertain pass through untouched for normal rules",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Demo data quarantine",
+      "passed": 3,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "demo observations are flagged and cannot become possible_issue",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a demo-only report is marked as demo and excluded from assessed totals",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "a mixed report is labelled mixed and demo entries stay out of assessed counts",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "group": "Reports",
+      "passed": 8,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "finishSession() produces a schema v1 report with score null",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "finishSession() without a session is a state error",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "an empty session reports insufficient_data rather than a pass",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the report carries a teacher disclaimer and known limitations",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "the report records the evidence policy that produced it",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "evaluation module enriches observations with rule context",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the report is JSON-serialisable and round-trips",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "getLastReport() returns a copy, not the live object",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "group": "Session reset",
+      "passed": 4,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "resetSession() clears the active session and the last report",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "resetSession() mid-session discards it without emitting a report",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a new session can start after a reset",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "completed sessions are listed in history",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Error handling",
+      "passed": 4,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "setModuleError() marks a module as errored",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "setModuleError() on an unknown module throws",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a throwing evaluation module does not prevent report generation",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "a bogus schema from the evaluation module is discarded",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Quran metadata",
+      "passed": 4,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "the Kufi ayah counts total exactly 6236 across 114 surahs",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "known verse counts are correct",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "isValidAyah() guards the boundaries",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "an isolated edge case: surah 9 has no basmalah but still 129 ayahs",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Audio engine",
+      "passed": 4,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "the audio engine refuses to analyse and says so",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the audio engine records that nothing was captured",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "no lease is active on a fresh engine",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "lease acquisition fails cleanly (not silently) when no microphone API exists",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "group": "AI adapter",
+      "passed": 4,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "no model is reported as available",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the AI status tells the user what that means for certainty",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the provider contract rejects an incomplete provider",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the Quran Lab research record marks untested items as not_tested, not as passes",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "group": "Feedback engine",
+      "passed": 4,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "feedback refuses to build without a finished report",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "feedback never calls an uncertain result a mistake",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "feedback on demo data shows a demo warning and gives no score",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        },
+        {
+          "name": "feedback lists rules that were not assessed instead of implying they passed",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "Timing engine",
+      "passed": 3,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "madd analysis is unavailable and stays unavailable",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "duration arithmetic is correct",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "speech rate description is explicitly not a judgement",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "group": "Data integrity",
+      "passed": 6,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "every rule has all required schema fields",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "every rule has a non-empty Arabic name and both descriptions",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "no rule claims expert review that did not happen",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the quran dataset declares that it contains no Quran text",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "the quran dataset declares provenance and licence",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        },
+        {
+          "name": "no mojibake: no rule text contains replacement characters",
+          "passed": true,
+          "error": null,
+          "durationMs": 0
+        }
+      ]
+    },
+    {
+      "group": "End-to-end",
+      "passed": 1,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "a realistic session produces a coherent report and feedback",
+          "passed": true,
+          "error": null,
+          "durationMs": 1
+        }
+      ]
+    }
+  ]
+}

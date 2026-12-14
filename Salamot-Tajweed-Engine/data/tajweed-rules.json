@@ -1,0 +1,551 @@
+{
+  "$schema": "./tajweed-rules.schema.md",
+  "dataset": {
+    "id": "ste-tajweed-rules",
+    "version": "0.1.0",
+    "edition": "Phase 1 skeleton — classical Hafs 'an Asim rule taxonomy",
+    "generatedAt": "2026-12-14",
+    "language_of_explanations": ["bn", "en"],
+    "status": "PROVISIONAL",
+    "status_note": "This catalog defines rule identity, scope and evidence requirements. It is NOT an expert-reviewed fiqh reference and NOT a machine-verifiable rule set yet. Every rule carries validation_status: unverified, not_supported or runtime_determined — deliberately none is 'validated'.",
+    "provenance": {
+      "rule_taxonomy": "Standard classical tajweed classification (noon sakinah & tanween, meem sakinah, madd, qalqalah, lam & ra, ghunnah, sifat).",
+      "rule_wording": "Paraphrased for this project; not copied from a copyrighted textbook.",
+      "reference_examples": "Illustrative letter/word pairs used in standard teaching. They are NOT a collated mushaf reference and carry no ayah numbering unless stated.",
+      "quran_text": "No Quran text is reproduced in this file. Phase 2 will add text only from a licensed, attributed source."
+    },
+    "licence": {
+      "code": "MIT (see repository README)",
+      "data": "Project-authored compilation; the underlying rules are classical public-domain knowledge.",
+      "caveat": "No third-party tajweed database has been ingested."
+    }
+  },
+
+  "validation_status_legend": {
+    "validated": "Checked against a held-out set; a false-alarm rate is claimed and expert review passed. NO RULE HOLDS THIS STATUS YET.",
+    "experimental": "Method implemented, thresholds fitted but not proven on held-out data.",
+    "unverified": "Known rule, no working detection method in STE yet.",
+    "not_supported": "Current audio/AI technology cannot verify this rule reliably. STE must never flag it.",
+    "runtime_determined": "Whether this is checkable depends on the loaded AI model's own calibration data; STE must read the status from the model at runtime, never hard-code it."
+  },
+
+  "expert_review_status_legend": {
+    "not_reviewed": "No qualified reviewer has signed off.",
+    "pending": "Submitted for review.",
+    "reviewed": "Reviewed by a qualified tajweed teacher; reviewer identity recorded."
+  },
+
+  "detection_method_legend": {
+    "timing": "Duration/lengthening measured on the audio timeline.",
+    "phoneme": "Token/phoneme sequence comparison against the expected Quran units.",
+    "phoneme_plus_timing": "Both signals must agree.",
+    "acoustic_attribute": "A dedicated model head (e.g. ghunnah, qalqalah, gemination) reports the attribute.",
+    "none": "No method exists in STE."
+  },
+
+  "rules": [
+    {
+      "rule_id": "TJW-NT-001",
+      "rule_name": "Izhar Halqi",
+      "arabic_name": "الإظهار الحلقي",
+      "category": "noon_sakinah_tanween",
+      "description_bn": "নূন সাকিন বা তানভীন-এর পরে ح خ ع غ ه ء (হলকি ছয় হরফ) এলে নূনটি স্পষ্টভাবে উচ্চারণ করা হয়, গুন্নাহ ছাড়া।",
+      "description_en": "When noon sakinah or tanween is followed by one of the six throat letters (ء ه ع ح غ خ), the noon is pronounced clearly with no ghunnah.",
+      "applicable_conditions": {
+        "trigger": "noon_sakinah | tanween",
+        "next_letters": ["ء", "ه", "ع", "ح", "غ", "خ"],
+        "scope": "within_word_and_across_words"
+      },
+      "reference_examples": [
+        { "text": "مِنْ عِلْمٍ", "note": "نْ + ع" },
+        { "text": "مَنْ آمَنَ", "note": "نْ + ء" },
+        { "text": "عَلِيمٌ حَكِيمٌ", "note": "tanween + ح" }
+      ],
+      "expected_pronunciation": "Clear, full noon with its own makhraj; no nasalisation and no merging into the following letter.",
+      "validation_method": "phoneme_plus_timing",
+      "supported_ai_features": ["log_probs", "inter1_log_probs", "timing_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Requires the Phase 2 word/phoneme reference to know where the trigger exists, and a measured false-alarm rate on correct recitation. Neither exists yet.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-NT-002",
+      "rule_name": "Idgham with Ghunnah",
+      "arabic_name": "الإدغام بغنة",
+      "category": "noon_sakinah_tanween",
+      "description_bn": "نূন সাকিন বা তানভীন-এর পরে ي ن م و এলে নূনটি পরের হরফে মিলিয়ে যাবে এবং দুই হারাকাত পরিমাণ গুন্নাহ হবে।",
+      "description_en": "Noon sakinah or tanween before ي ن م و is merged into the following letter, held with ghunnah for about two counts.",
+      "applicable_conditions": {
+        "trigger": "noon_sakinah | tanween",
+        "next_letters": ["ي", "ن", "م", "و"],
+        "scope": "within_word_and_across_words",
+        "exception": "Not applied when the merge would occur within a single word (e.g. duniaa, bunyaan)."
+      },
+      "reference_examples": [
+        { "text": "مَنْ يَشَاءُ", "note": "نْ + ي" },
+        { "text": "مِنْ نُّورٍ", "note": "نْ + ن" },
+        { "text": "مِنْ وَالٍ", "note": "نْ + و" }
+      ],
+      "expected_pronunciation": "The noon disappears into the next letter; the nasal resonance is held roughly two counts.",
+      "validation_method": "phoneme_plus_timing",
+      "supported_ai_features": ["log_probs", "gem", "timing_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Release notes mark the gemination head 'off' and ghunnah heads carry no validated thresholds; STE cannot verify the merge or the count yet.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-NT-003",
+      "rule_name": "Idgham without Ghunnah",
+      "arabic_name": "الإدغام بغير غنة",
+      "category": "noon_sakinah_tanween",
+      "description_bn": "نূন সাকিন বা তানভীন-এর পরে ل অথবা ر এলে নূনটি সম্পূর্ণ মিলিয়ে যাবে, গুন্নাহ ছাড়া।",
+      "description_en": "Noon sakinah or tanween before ل or ر is fully merged with no ghunnah.",
+      "applicable_conditions": {
+        "trigger": "noon_sakinah | tanween",
+        "next_letters": ["ل", "ر"],
+        "scope": "within_word_and_across_words"
+      },
+      "reference_examples": [
+        { "text": "مِنْ رَّبِّهِمْ", "note": "نْ + ر" },
+        { "text": "مِن لَّدُنْهُ", "note": "نْ + ل" }
+      ],
+      "expected_pronunciation": "Complete merge, no nasal hold and no trace of the noon.",
+      "validation_method": "phoneme",
+      "supported_ai_features": ["log_probs", "inter1_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "No phoneme reference exists, so STE cannot say whether a missing noon is a correct merge or a dropped sound.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-NT-004",
+      "rule_name": "Iqlab",
+      "arabic_name": "الإقلاب",
+      "category": "noon_sakinah_tanween",
+      "description_bn": "نূন সাকিন বা তানভীন-এর পরে ب এলে নূনটি মীম-এ রূপান্তরিত হয় এবং দুই হারাকাত গুন্নাহসহ উচ্চারিত হয়।",
+      "description_en": "Noon sakinah or tanween before ب turns into a meem sound with ghunnah of about two counts.",
+      "applicable_conditions": {
+        "trigger": "noon_sakinah | tanween",
+        "next_letters": ["ب"],
+        "scope": "within_word_and_across_words"
+      },
+      "reference_examples": [
+        { "text": "مِنْ بَعْدِ", "note": "نْ + ب" },
+        { "text": "أَنبِئْهُم", "note": "نْ + ب within a word" }
+      ],
+      "expected_pronunciation": "A meem-like closure with nasal resonance, not a clear noon and not a full meem.",
+      "validation_method": "phoneme",
+      "supported_ai_features": ["log_probs", "inter1_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Distinguishing an iqlab meem from a plain meem needs a phoneme reference and a measured confusion rate.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-NT-005",
+      "rule_name": "Ikhfa Haqiqi",
+      "arabic_name": "الإخفاء الحقيقي",
+      "category": "noon_sakinah_tanween",
+      "description_bn": "نূন সাকিন বা তানভীন-এর পরে পনেরোটি হরফের কোনোটি এলে নূনটি সম্পূর্ণ স্পষ্টও নয়, সম্পূর্ণ মিলিয়েও যায় না — মধ্যবর্তী গুন্নাহসহ উচ্চারিত হয়।",
+      "description_en": "Noon sakinah or tanween before one of fifteen letters is neither fully clear nor fully merged; it is concealed with ghunnah.",
+      "applicable_conditions": {
+        "trigger": "noon_sakinah | tanween",
+        "next_letters": ["ت", "ث", "ج", "د", "ذ", "ز", "س", "ش", "ص", "ض", "ط", "ظ", "ف", "ق", "ك"],
+        "scope": "within_word_and_across_words"
+      },
+      "reference_examples": [
+        { "text": "مِنْ قَبْلِ", "note": "نْ + ق" },
+        { "text": "أَنزَلَ", "note": "نْ + ز" },
+        { "text": "مِن شَرِّ", "note": "نْ + ش" }
+      ],
+      "expected_pronunciation": "A lightly nasalised noon that leans towards the next letter without being it.",
+      "validation_method": "phoneme_plus_timing",
+      "supported_ai_features": ["log_probs", "inter1_log_probs", "attr_ghunna"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "The ghunnah head carries no validated threshold in the current model release, and the model has a dedicated ikhfa nasal token whose behaviour on this rule has not been measured here.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-MS-001",
+      "rule_name": "Ikhfa Shafawi",
+      "arabic_name": "الإخفاء الشفوي",
+      "category": "meem_sakinah",
+      "description_bn": "মীম সাকিন-এর পরে ب এলে মীমটি ঠোঁট বন্ধ করে হালকা গুন্নাহসহ ইখফা করা হয়।",
+      "description_en": "Meem sakinah before ب is concealed with light ghunnah and closed lips.",
+      "applicable_conditions": { "trigger": "meem_sakinah", "next_letters": ["ب"], "scope": "across_words" },
+      "reference_examples": [{ "text": "تَرْمِيهِم بِحِجَارَةٍ", "note": "مْ + ب" }],
+      "expected_pronunciation": "Lips meet lightly, the meem is not fully voiced, and a short ghunnah is heard.",
+      "validation_method": "phoneme_plus_timing",
+      "supported_ai_features": ["log_probs", "attr_ghunna", "timing_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Needs ghunnah thresholds and a phoneme reference; neither is available.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-MS-002",
+      "rule_name": "Idgham Shafawi (Meemain)",
+      "arabic_name": "إدغام الميمين",
+      "category": "meem_sakinah",
+      "description_bn": "মীম সাকিন-এর পরে মীম এলে দুটি মীম মিলে একটি মুশাদ্দাদ মীম হয়, গুন্নাহসহ।",
+      "description_en": "Meem sakinah followed by meem merges into a single doubled meem with ghunnah.",
+      "applicable_conditions": { "trigger": "meem_sakinah", "next_letters": ["م"], "scope": "across_words" },
+      "reference_examples": [{ "text": "لَهُم مَّا", "note": "مْ + م" }],
+      "expected_pronunciation": "One doubled meem with a clear nasal hold; not two separate meems.",
+      "validation_method": "acoustic_attribute",
+      "supported_ai_features": ["gem", "attr_ghunna"],
+      "validation_status": "not_supported",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "The model's gemination output is marked 'off' in this release, so STE must not claim to verify it. Re-check per model build.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-MS-003",
+      "rule_name": "Izhar Shafawi",
+      "arabic_name": "الإظهار الشفوي",
+      "category": "meem_sakinah",
+      "description_bn": "মীম সাকিন-এর পরে م ও ب ছাড়া অন্য হরফ এলে মীমটি স্পষ্টভাবে উচ্চারিত হয়, গুন্নাহ ছাড়া।",
+      "description_en": "Meem sakinah before any letter except م and ب is pronounced clearly without ghunnah.",
+      "applicable_conditions": {
+        "trigger": "meem_sakinah",
+        "next_letters_excluded": ["م", "ب"],
+        "scope": "across_words"
+      },
+      "reference_examples": [{ "text": "عَلَيْهِمْ غَيْرِ", "note": "مْ + غ" }],
+      "expected_pronunciation": "Clear meem, lips close and open, no nasal hold.",
+      "validation_method": "phoneme",
+      "supported_ai_features": ["log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Needs a phoneme reference to know a meem was expected at that position.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-GH-001",
+      "rule_name": "Ghunnah Mushaddadah",
+      "arabic_name": "الغنة المشددة",
+      "category": "ghunnah",
+      "description_bn": "মুশাদ্দাদ ن অথবা م-এ অবশ্যই পূর্ণ গুন্নাহ (আনুমানিক দুই হারাকাত) করতে হবে।",
+      "description_en": "A doubled noon or meem must carry full ghunnah for about two counts.",
+      "applicable_conditions": {
+        "trigger": "noon_or_meem_with_shadda",
+        "letters": ["ن", "م"],
+        "scope": "anywhere"
+      },
+      "reference_examples": [{ "text": "إِنَّ", "note": "doubled noon" }, { "text": "ثُمَّ", "note": "doubled meem" }],
+      "expected_pronunciation": "Resonance held for about two counts in the nose; not clipped.",
+      "validation_method": "acoustic_attribute",
+      "supported_ai_features": ["attr_ghunna", "timing_log_probs"],
+      "validation_status": "runtime_determined",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "The current model release exposes attr_ghunna as a raw signal without validated thresholds. STE must read the threshold status from the loaded model's calibration and keep the rule 'unverified' when it is absent.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_model_calibration": true }
+    },
+    {
+      "rule_id": "TJW-QL-001",
+      "rule_name": "Qalqalah Sughra",
+      "arabic_name": "القلقلة الصغرى",
+      "category": "qalqalah",
+      "description_bn": "قطب جد (ق ط ب ج د) হরফগুলোর কোনোটি শব্দের মাঝে সাকিন অবস্থায় এলে হালকা কাঁপুনি/প্রতিধ্বনি হবে।",
+      "description_en": "One of the letters ق ط ب ج د carries a light echoing bounce when it has sukoon inside a word.",
+      "applicable_conditions": {
+        "letters": ["ق", "ط", "ب", "ج", "د"],
+        "condition": "sukoon_inside_word",
+        "scope": "anywhere"
+      },
+      "reference_examples": [{ "text": "يَجْعَلُونَ", "note": "جْ" }, { "text": "خَلَقْنَاكُم", "note": "قْ" }],
+      "expected_pronunciation": "A short, light release of the letter with a faint echo, not an added vowel.",
+      "validation_method": "acoustic_attribute",
+      "supported_ai_features": ["attr_qalqalah"],
+      "validation_status": "runtime_determined",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Qalqalah is marked 'experimental' in the current model release; STE must read the status at runtime and must not present it as verified.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_model_calibration": true }
+    },
+    {
+      "rule_id": "TJW-QL-002",
+      "rule_name": "Qalqalah Kubra",
+      "arabic_name": "القلقلة الكبرى",
+      "category": "qalqalah",
+      "description_bn": "ওয়াকফের সময় قطب جد-এর কোনো হরফে ওয়াকফ করলে শক্ত কাঁপুনি/প্রতিধ্বনি হবে।",
+      "description_en": "When stopping (waqf) on one of ق ط ب ج د, the letter carries a strong echoing bounce.",
+      "applicable_conditions": {
+        "letters": ["ق", "ط", "ب", "ج", "د"],
+        "condition": "at_waqf",
+        "scope": "end_of_word"
+      },
+      "reference_examples": [
+        { "text": "قُلْ هُوَ اللَّهُ أَحَدْ", "note": "Surah 112:1, waqf on د" },
+        { "text": "اللَّهُ الصَّمَدْ", "note": "Surah 112:2, waqf on د" }
+      ],
+      "expected_pronunciation": "A strong, full bounce released without adding a vowel.",
+      "validation_method": "acoustic_attribute",
+      "supported_ai_features": ["attr_qalqalah", "timing_log_probs"],
+      "validation_status": "runtime_determined",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Depends on the qalqalah head, marked experimental in this release, and on knowing that the reader intended to stop.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_model_calibration": true, "requires_waqf_detection": true }
+    },
+    {
+      "rule_id": "TJW-MD-001",
+      "rule_name": "Madd Tabeei",
+      "arabic_name": "المد الطبيعي",
+      "category": "madd",
+      "description_bn": "হরফে মাদ্দ (ا و ي) হামযা ও সাকিন ছাড়া এলে স্বাভাবিক দুই হারাকাত টেনে পড়তে হবে।",
+      "description_en": "A natural two-count lengthening on ا و ي when not followed by hamzah or sukoon.",
+      "applicable_conditions": {
+        "condition": "long_vowel_without_hamzah_or_sukoon",
+        "counts": { "min": 2, "max": 2 },
+        "scope": "anywhere"
+      },
+      "reference_examples": [{ "text": "قَالَ", "note": "ا" }, { "text": "يَقُولُ", "note": "و" }, { "text": "الرَّحْمَٰنُ", "note": "ا" }],
+      "expected_pronunciation": "A steady two-count hold, consistent between words in the same take.",
+      "validation_method": "timing",
+      "supported_ai_features": ["timing_log_probs"],
+      "validation_status": "runtime_determined",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Lengthening is measurable on the timing head, but the comparison baseline (median short-vowel span) and the threshold must come from the loaded model's calibration and be validated on correct recitation.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_model_calibration": true }
+    },
+    {
+      "rule_id": "TJW-MD-002",
+      "rule_name": "Madd Muttasil",
+      "arabic_name": "المد المتصل",
+      "category": "madd",
+      "description_bn": "মাদ্দের হরফের পর একই শব্দে হামযা এলে ওয়াজিব মাদ্দ, সাধারণত চার-পাঁচ হারাকাত।",
+      "description_en": "Obligatory lengthening of four to five counts when the long vowel is followed by hamzah in the same word.",
+      "applicable_conditions": {
+        "condition": "long_vowel_plus_hamzah_same_word",
+        "counts": { "min": 4, "max": 5 },
+        "obligation": "wajib"
+      },
+      "reference_examples": [{ "text": "جَاءَ", "note": "ا + ء" }, { "text": "السَّمَاءِ", "note": "ا + ء" }],
+      "expected_pronunciation": "Four or five steady counts, then the hamzah clearly.",
+      "validation_method": "timing",
+      "supported_ai_features": ["timing_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Muttasil is the weakest lengthening class with too few calibration sites to be reliable in the current model release.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_model_calibration": true }
+    },
+    {
+      "rule_id": "TJW-MD-003",
+      "rule_name": "Madd Munfasil",
+      "arabic_name": "المد المنفصل",
+      "category": "madd",
+      "description_bn": "মাদ্দের হরফের পর পরবর্তী শব্দে হামযা এলে জায়েয মাদ্দ, সাধারণত চার-পাঁচ হারাকাত।",
+      "description_en": "Permissible lengthening of four to five counts when the long vowel ends a word and hamzah starts the next.",
+      "applicable_conditions": {
+        "condition": "long_vowel_plus_hamzah_across_words",
+        "counts": { "min": 2, "max": 5 },
+        "obligation": "jaiz"
+      },
+      "reference_examples": [{ "text": "إِنَّا أَعْطَيْنَاكَ", "note": "ا + أ" }, { "text": "بِمَا أُنزِلَ", "note": "ا + أ" }],
+      "expected_pronunciation": "A consistent four or five counts; the chosen length should not drift within a take.",
+      "validation_method": "timing",
+      "supported_ai_features": ["timing_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "The permissible count varies by recitation style, so a single threshold would produce false flags.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_model_calibration": true, "requires_reciter_style": true }
+    },
+    {
+      "rule_id": "TJW-MD-004",
+      "rule_name": "Madd 'Arid lil-Sukoon",
+      "arabic_name": "المد العارض للسكون",
+      "category": "madd",
+      "description_bn": "ওয়াকফের কারণে শেষ হরফ সাকিন হলে পূর্ববর্তী মাদ্দ দুই, চার বা ছয় হারাকাত টানা যায়।",
+      "description_en": "Lengthening of two, four or six counts when waqf makes the final letter sukoon.",
+      "applicable_conditions": {
+        "condition": "waqf_on_final_letter",
+        "counts": { "allowed": [2, 4, 6] },
+        "obligation": "jaiz"
+      },
+      "reference_examples": [{ "text": "الرَّحِيمْ", "note": "waqf on م, Surah 1:3" }, { "text": "نَسْتَعِينْ", "note": "waqf on ن, Surah 1:5" }],
+      "expected_pronunciation": "Two, four or six counts, applied consistently.",
+      "validation_method": "timing",
+      "supported_ai_features": ["timing_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Requires reliable waqf detection, which STE does not have (see TJW-WQ-001).",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_waqf_detection": true }
+    },
+    {
+      "rule_id": "TJW-LM-001",
+      "rule_name": "Lam of the Divine Name — Tafkheem",
+      "arabic_name": "تفخيم لام لفظ الجلالة",
+      "category": "lam_ra",
+      "description_bn": "لفظ الجلالة-এর লাম পূর্বে ফাতহা বা দম্মা থাকলে মোটা করে পড়তে হবে।",
+      "description_en": "The lam in Allah is pronounced heavy when preceded by fathah or dammah.",
+      "applicable_conditions": {
+        "word": "اللَّهُ",
+        "preceding_vowel": ["fathah", "dammah"],
+        "scope": "across_words"
+      },
+      "reference_examples": [{ "text": "قَالَ اللَّهُ", "note": "fathah before" }, { "text": "عَبْدُ اللَّهِ", "note": "dammah before" }],
+      "expected_pronunciation": "A full, heavy lam.",
+      "validation_method": "phoneme_plus_timing",
+      "supported_ai_features": ["attr_tafkheem", "log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "The tafkheem head has no validated thresholds in this release.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-LM-002",
+      "rule_name": "Lam of the Divine Name — Tarqeeq",
+      "arabic_name": "ترقيق لام لفظ الجلالة",
+      "category": "lam_ra",
+      "description_bn": "لفظ الجلالة-এর লাম পূর্বে কাসরা থাকলে চিকন করে পড়তে হবে।",
+      "description_en": "The lam in Allah is pronounced thin when preceded by kasrah.",
+      "applicable_conditions": {
+        "word": "اللَّهُ",
+        "preceding_vowel": ["kasrah"],
+        "scope": "across_words"
+      },
+      "reference_examples": [{ "text": "بِسْمِ اللَّهِ", "note": "kasrah before" }],
+      "expected_pronunciation": "A light, thin lam.",
+      "validation_method": "phoneme_plus_timing",
+      "supported_ai_features": ["attr_tafkheem", "log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "The tafkheem head has no validated thresholds in this release.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-RR-001",
+      "rule_name": "Ra — Tafkheem",
+      "arabic_name": "تفخيم الراء",
+      "category": "lam_ra",
+      "description_bn": "ر-এর পূর্বে ফাতহা বা দম্মা থাকলে, অথবা ر মুশাদ্দাদ মفتوح হলে মোটা করে পড়তে হবে।",
+      "description_en": "Ra is heavy when preceded by fathah or dammah, or when it is a doubled fathah-ra.",
+      "applicable_conditions": {
+        "letter": "ر",
+        "preceding_vowel": ["fathah", "dammah"],
+        "also": "ra_with_shadda_fathah",
+        "scope": "anywhere"
+      },
+      "reference_examples": [{ "text": "رَحْمَةُ اللَّهِ", "note": "fathah-ra" }],
+      "expected_pronunciation": "A full, heavy ra with a raised back of the tongue.",
+      "validation_method": "phoneme_plus_timing",
+      "supported_ai_features": ["attr_tafkheem"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "No validated tafkheem threshold exists.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-RR-002",
+      "rule_name": "Ra — Tarqeeq",
+      "arabic_name": "ترقيق الراء",
+      "category": "lam_ra",
+      "description_bn": "র-এর পূর্বে কাসরা থাকলে এবং পরে ইস্তিইলা হরফ না থাকলে চিকন করে পড়তে হবে।",
+      "description_en": "Ra is thin when preceded by kasrah and not followed by a heavy letter.",
+      "applicable_conditions": {
+        "letter": "ر",
+        "preceding_vowel": ["kasrah"],
+        "exception": "not followed by one of the seven isti'la letters",
+        "scope": "anywhere"
+      },
+      "reference_examples": [{ "text": "فِرْعَوْنَ", "note": "kasrah-ra-sukoon" }],
+      "expected_pronunciation": "A light, thin ra.",
+      "validation_method": "phoneme_plus_timing",
+      "supported_ai_features": ["attr_tafkheem"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "No validated tafkheem threshold exists.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-TF-001",
+      "rule_name": "Tafkheem of the Isti'la Letters",
+      "arabic_name": "تفخيم حروف الاستعلاء",
+      "category": "sifat",
+      "description_bn": "خ ص ض غ ط ق ظ — এই সাতটি ইস্তিইলা হরফ সর্বদা মোটা করে পড়তে হবে।",
+      "description_en": "The seven elevated letters (خ ص ض غ ط ق ظ) are always pronounced heavy.",
+      "applicable_conditions": {
+        "letters": ["خ", "ص", "ض", "غ", "ط", "ق", "ظ"],
+        "scope": "anywhere"
+      },
+      "reference_examples": [{ "text": "خَلَقَ", "note": "خ" }, { "text": "الصِّرَاطَ", "note": "ص، ط" }],
+      "expected_pronunciation": "Back of the tongue raised; the letter is full and heavy.",
+      "validation_method": "acoustic_attribute",
+      "supported_ai_features": ["attr_tafkheem"],
+      "validation_status": "not_supported",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "attr_tafkheem carries no validated thresholds in this release, so STE must not flag it.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-SF-001",
+      "rule_name": "Tashdeed (Gemination) General",
+      "arabic_name": "التشديد",
+      "category": "sifat",
+      "description_bn": "মুশাদ্দাদ হরফ দুইবার উচ্চারিত হয়; প্রথমটি সাকিন, দ্বিতীয়টি হরকতসহ।",
+      "description_en": "A letter carrying shadda is pronounced twice: the first closed, the second with its vowel.",
+      "applicable_conditions": { "condition": "shadda_present", "scope": "anywhere" },
+      "reference_examples": [{ "text": "رَبِّ", "note": "doubled ب" }],
+      "expected_pronunciation": "A measurable hold on the first half, then a clean release into the vowel.",
+      "validation_method": "acoustic_attribute",
+      "supported_ai_features": ["gem"],
+      "validation_status": "not_supported",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "The gemination head is marked 'off' in this model release. This status must be re-read from the model manifest, never hard-coded.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_model_calibration": true }
+    },
+    {
+      "rule_id": "TJW-HR-001",
+      "rule_name": "Harakat and Sukoon Accuracy",
+      "arabic_name": "ضبط الحركات والسكون",
+      "category": "harakat",
+      "description_bn": "প্রতিটি হরফের হরকত (ফাতহা, কসরা, দম্মা) ও সাকিন সঠিকভাবে আদায় হওয়া।",
+      "description_en": "Correct realisation of each vowel (fathah, kasrah, dammah) and of sukoon.",
+      "applicable_conditions": { "scope": "every_letter" },
+      "reference_examples": [{ "text": "—", "note": "Position-level check; examples come from the Phase 2 reference." }],
+      "expected_pronunciation": "The vowel matches the mushaf's vowelling.",
+      "validation_method": "phoneme",
+      "supported_ai_features": ["log_probs", "inter1_log_probs", "id_log_probs"],
+      "validation_status": "unverified",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "This is the closest thing the model is built for, but it still needs the Phase 2 phoneme reference and a measured false-alarm rate on correct recitation before STE may flag it.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_phoneme_reference": true }
+    },
+    {
+      "rule_id": "TJW-WQ-001",
+      "rule_name": "Waqf and Ibtida",
+      "arabic_name": "الوقف والابتداء",
+      "category": "waqf",
+      "description_bn": "ওয়াকফ (থামা) ও ইবতিদা (শুরু) সঠিক স্থানে হওয়া — অর্থ ও ব্যাকরণগতভাবে শুদ্ধ।",
+      "description_en": "Stopping and starting at permissible places, in a way that is sound in meaning and grammar.",
+      "applicable_conditions": { "scope": "ayah_boundaries" },
+      "reference_examples": [{ "text": "—", "note": "Requires a waqf-sign dataset that is not bundled." }],
+      "expected_pronunciation": "Stops at permitted waqf signs; does not break a phrase that changes the meaning.",
+      "validation_method": "none",
+      "supported_ai_features": [],
+      "validation_status": "not_supported",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Meaning-level waqf is a semantic and grammatical judgement. Neither the bundled data nor the current audio models can support it. STE must not flag waqf at all in Phase 1.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_waqf_dataset": true }
+    },
+    {
+      "rule_id": "TJW-MK-001",
+      "rule_name": "Makhraj (Articulation Point) Accuracy",
+      "arabic_name": "مخارج الحروف",
+      "category": "makhraj",
+      "description_bn": "প্রতিটি হরফ তার নির্দিষ্ট মাখরাজ থেকে উচ্চারিত হওয়া (হলক, জিহ্বা, ঠোঁট ইত্যাদি)।",
+      "description_en": "Each letter articulated from its designated point (throat, tongue, lips, etc.).",
+      "applicable_conditions": { "scope": "every_letter" },
+      "reference_examples": [{ "text": "—", "note": "Requires recording-level acoustic study." }],
+      "expected_pronunciation": "Correct place of articulation for each letter.",
+      "validation_method": "none",
+      "supported_ai_features": [],
+      "validation_status": "not_supported",
+      "expert_review_status": "not_reviewed",
+      "why_not_validated": "Makhraj assessment needs acoustics the current model does not expose, plus specialist review. STE must not claim it.",
+      "evidence_requirements": { "min_independent_sources": 2, "requires_specialist_model": true }
+    }
+  ]
+}
