@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "qaida-lesson/v1",
+  "lessonId": "harakat-example-01",
+  "stageId": "harakat",
+  "titleBn": "একই হরফে তিন হরকত",
+  "reviewStatus": "draft",
+  "reading": {
+    "riwayah": "Hafs 'an Asim",
+    "tariq": null
+  },
+  "items": [
+    {
+      "id": "ba-fatha",
+      "arabic": "بَ",
+      "unitType": "letter_vowel",
+      "promptBn": "ব-তে ফাতহা পড়ুন",
+      "expected": {
+        "letter": "ب",
+        "vowel": "fatha",
+        "length": "short"
+      },
+      "teacherReview": {
+        "status": "pending",
+        "note": null
+      },
+      "recordings": []
+    },
+    {
+      "id": "ba-kasra",
+      "arabic": "بِ",
+      "unitType": "letter_vowel",
+      "promptBn": "ব-তে কাসরা পড়ুন",
+      "expected": {
+        "letter": "ب",
+        "vowel": "kasra",
+        "length": "short"
+      },
+      "teacherReview": {
+        "status": "pending",
+        "note": null
+      },
+      "recordings": []
+    },
+    {
+      "id": "ba-damma",
+      "arabic": "بُ",
+      "unitType": "letter_vowel",
+      "promptBn": "ব-তে দম্মা পড়ুন",
+      "expected": {
+        "letter": "ب",
+        "vowel": "damma",
+        "length": "short"
+      },
+      "teacherReview": {
+        "status": "pending",
+        "note": null
+      },
+      "recordings": []
+    }
+  ]
+}
