@@ -163,6 +163,51 @@
     return nearest;
   }
 
+  /**
+   * Personal one-reader demo: compare a test take with one or more of the same
+   * reader's known-correct reference takes. This measures acoustic deviation,
+   * not a tajweed error or a specific rule.
+   */
+  function compareWithReferences(referenceFeatures, testFeatures, target) {
+    if (!Array.isArray(referenceFeatures) || referenceFeatures.length < 1 || referenceFeatures.length > 8) {
+      return { available: false, deviationStatus: 'unavailable', reason: 'Select 1 to 8 reference recordings.' };
+    }
+    if (!sameTarget(target) ||
+        (target.reading !== undefined && target.reading !== TARGET.reading)) {
+      return { available: false, deviationStatus: 'unavailable', reason: "This demo only supports Al-Fatihah 1:2 in Hafs 'an Asim." };
+    }
+
+    try {
+      var references = referenceFeatures.map(function (features) { return featureSequence(features).vectors; });
+      var test = featureSequence(testFeatures).vectors;
+      var nearest = nearestDistance(test, references);
+      var maxReferenceDistance = null;
+      if (references.length >= 2) {
+        maxReferenceDistance = 0;
+        for (var i = 0; i < references.length; i++) {
+          for (var j = i + 1; j < references.length; j++) {
+            maxReferenceDistance = Math.max(maxReferenceDistance, dtwDistance(references[i], references[j]));
+          }
+        }
+      }
+      var deviationStatus = references.length < 2 ? 'not_calibrated'
+        : (nearest > maxReferenceDistance ? 'possible_deviation' : 'within_reference_variation');
+      return {
+        available: true,
+        target: { surah: TARGET.surah, ayah: TARGET.ayah, reading: TARGET.reading },
+        referenceCount: references.length,
+        nearestReferenceDistance: nearest,
+        maxReferenceDistance: maxReferenceDistance,
+        deviationStatus: deviationStatus,
+        scoreType: 'dtw_distance_not_probability',
+        coverage: 'whole_ayah',
+        note: 'Same-reader acoustic comparison only; a deviation is not proof of a tajweed error and does not identify a rule.'
+      };
+    } catch (error) {
+      return { available: false, deviationStatus: 'unavailable', reason: error.message, code: error.code };
+    }
+  }
+
   function validateExample(example, label) {
     if (!isObject(example) || !sameTarget(example.target)) {
       throw makeError('wrong_ayah', 'Every example must target Surah 1, ayah 2.');
@@ -505,6 +550,7 @@
     MODEL_SCHEMA: MODEL_SCHEMA,
     FEATURE_SCHEMA: FEATURE_SCHEMA,
     TARGET: TARGET,
-    dtwDistance: dtwDistance
+    dtwDistance: dtwDistance,
+    compareWithReferences: compareWithReferences
   };
 });

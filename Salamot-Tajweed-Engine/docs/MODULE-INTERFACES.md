@@ -153,11 +153,12 @@ examples. It is code-only and starts untrained.
 
 | API | Signature | Notes |
 | --- | --- | --- |
-| `createModel()` | `→ model` | Creates an empty in-memory template model. |
+| `createModel()` | `→ model` | Creates an empty in-memory rule-template model. |
+| `compareWithReferences(references[], testFeatures, target)` | `→ {available, deviationStatus, nearestReferenceDistance, maxReferenceDistance?}` | One-reader demo. Uses at least two known-correct references to estimate that reader's acoustic variation. It reports deviations only, never rule-level mistakes. |
 | `model.fit(trainingExamples, calibrationExamples?)` | `→ {trained, target, ruleCalibration, warnings}` | Training needs at least two reviewed examples from distinct speakers for the correct class and for each error rule. Samples require `target.reading: "Hafs 'an Asim"`, pseudonymous `speakerId`, label, `teacherReviewed: true`, and local 13-coefficient features. Calibration speakers must be disjoint from training; each rule needs two negative and two rule-error examples from at least two speakers per class. |
 | `model.predict(features, target)` | `→ {available, candidates[], uncalibratedRules[]}` | Emits only separable experimental-threshold candidates; each spans the entire ayah. `confidence` is a normalized DTW margin, not a probability. Not a word/letter diagnosis. |
 | `model.asLocalModel()` | `→ project-owned local model contract` | Requires a trained model with at least one independently calibrated, separable rule; pass the result to `local-recitation-engine.attachLocalModel()`. Refitting/resetting invalidates the attached inference snapshot. |
-| `model.getStatus()` / `model.reset()` | `→ status` / `→ {reset:true}` | Templates stay in memory; no recording or model file is bundled. |
+| `model.getStatus()` / `model.reset()` | `→ status` / `→ {reset:true}` | Templates stay in memory; no model file is bundled. The one-reader UI separately handles transient, local audio. |
 
 Synthetic feature tests validate the classifier plumbing only. They do not measure speech
 recognition or tajweed correctness.

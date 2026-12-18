@@ -45,13 +45,14 @@ local reference examples.
 
 ## Phase 4 — Audio capture and local preprocessing 🟡
 
-**Delivered in groundwork:** in-process PCM feature extraction (MFCC, energy,
-zero-crossing and basic quality features).
+**Delivered in the one-reader demo:** local audio-file decoding, temporary MediaRecorder
+capture through the exclusive microphone lease, PCM-to-MFCC extraction, and same-reader
+reference comparison for Al-Fatihah 1:2. Audio remains in page memory; clear/stop controls
+release the lease. This detects only acoustic deviation from the selected reference takes.
 
-**Remaining:** connect the existing exclusive microphone lease to a bounded recording
-session and the feature extractor; define resampling/channel behavior; expose clear
-recording, stop, deletion and permission controls; measure latency and memory on target
-Android devices.
+**Remaining:** test microphone permissions/codecs in real browsers and Android WebViews;
+measure latency/memory; improve quality checks; connect any future labeled rule model to the
+capture flow. The current comparator is not rule-aware.
 
 **Exit gate:** known PCM inputs yield deterministic feature frames; capture is temporary,
 explicit and released on stop/unload; device resource use is documented.
@@ -60,7 +61,8 @@ explicit and released on stop/unload; device resource use is documented.
 
 ## Phase 5 — Consent-based, expert-labelled recitation corpus 🔒
 
-**Goal:** collect data that can teach and test the project's own model.
+**Goal:** collect data that can teach and test the project's own model. The personal demo
+is intentionally single-reader and does not generalize to other reciters.
 
 **Work:** obtain diverse correct and targeted-incorrect samples from multiple reciters;
 record selected riwayah, ayah, rule id, ground-truth label, time range, reviewer, consent and

@@ -18,11 +18,12 @@ The engine now includes:
 - a candidate selector that only surfaces calibrated, time-localized segments for teacher review;
 - a same-origin-only Content Security Policy and a development server with matching headers.
 
-**It still does not evaluate a real recitation.** There is no trained project-owned model,
-no bundled Quran text/phoneme reference, and no live recording-to-model connection yet.
-The microphone panel only meters audio. The feature extractor accepts PCM provided to it,
-but acoustic features alone are not a tajweed verdict. No score or accuracy percentage is
-claimed.
+**The one-reader demo is not a tajweed error detector.** The test console can locally compare
+one reader's uploaded/recorded Al-Fatihah 1:2 take with known-correct personal references and
+flag acoustic deviation beyond the observed reference variation. That is not proof of a
+mistake and does not identify a rule. There are no trained voice templates, no bundled Quran
+text/phoneme reference, and no measured accuracy; the rule-specific model remains untrained.
+Audio is decoded in the browser and is not sent to a remote service or stored by the app.
 
 - Test console: [`Salamot-Tajweed-Engine/ste-test.html`](Salamot-Tajweed-Engine/ste-test.html)
 - Tests: `node Salamot-Tajweed-Engine/tests/run-all.js`

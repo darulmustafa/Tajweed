@@ -17,28 +17,27 @@
       <span class="brand-mark" aria-hidden="true">س</span>
       <span>
         <strong>Salamot Tajweed Engine</strong>
-        <small>Phase 1 test console · v0.1.0</small>
+        <small>One-reader audio demo · v0.1.0</small>
       </span>
     </div>
-    <span class="pill pill-demo" id="demoBanner">DEMO DATA ONLY</span>
+    <span class="pill pill-demo" id="demoBanner">ONE-READER DEMO</span>
   </div>
 </header>
 
 <main class="wrap">
 
   <section class="notice notice-warn" role="status">
-    <h2>নিজস্ব লোকাল ইঞ্জিনের পরীক্ষাগার — এটি মূল অ্যাপ নয়</h2>
+    <h2>এক-পাঠকের অডিও ডেমো — সূরা ফাতিহা ১:২, হাফস ‘আন আসিম</h2>
     <p>
-      STE-তে কোনো তৃতীয় পক্ষের তিলাওয়াত-সেবা বা বাইরের inference API ব্যবহার করা হয় না।
-      আমাদের লোকাল feature extractor ও সম্ভাব্য ভুল বাছাইয়ের কাঠামো আছে, কিন্তু প্রশিক্ষিত
-      প্রজেক্ট-মালিকানাধীন মডেল, যাচাইকৃত কুরআন টেক্সট এবং লাইভ রেকর্ডিং এখনো যুক্ত হয়নি।
-      তাই এই সংস্করণ প্রকৃত তিলাওয়াত যাচাই করে না; নমুনাগুলো <strong>ডেমো ডেটা</strong>।
+      আপনার অন্তত দুইটি <strong>সঠিক বলে নিশ্চিত</strong> রেফারেন্স তিলাওয়াত বেছে নিন, তারপর
+      ফাইল দিন বা মাইকে একটি টেস্ট তিলাওয়াত রেকর্ড করুন। অডিও এই ব্রাউজারেই বিশ্লেষিত হয়;
+      সার্ভারে বা বাইরের সেবায় পাঠানো হয় না। ফল শুধু রেফারেন্সের সঙ্গে acoustic পার্থক্য
+      দেখায়—এটি নির্দিষ্ট তাজবিদের ভুলের প্রমাণ বা শিক্ষকের বিকল্প নয়।
     </p>
     <p class="muted">
-      No third-party recitation service or remote inference API is used. The in-house local
-      feature pipeline and candidate selector are present, but the trained project-owned model,
-      verified Quran reference and live recording are not yet connected. This build does not
-      assess real recitation; sample observations are DEMO data.
+      Use at least two takes you know to be correct as your personal references, then upload or
+      record a test take. Audio is processed in this browser only. The result measures acoustic
+      deviation from your own references; it does not identify a tajweed rule or prove an error.
     </p>
   </section>
 
@@ -134,13 +133,43 @@
       </div>
     </section>
 
+    <!-- ============ ONE-READER AUDIO DEMO ============ -->
+    <section class="card" aria-labelledby="h-one-reader-demo">
+      <h2 id="h-one-reader-demo">6 · এক-পাঠক অডিও ডেমো</h2>
+      <p class="muted small">
+        একই পাঠকের ১–৮টি সঠিক রেফারেন্স অডিও upload করুন বা “সঠিক reference রেকর্ড” চাপুন
+        (ব্যক্তিগত variation মাপতে অন্তত ২টি দরকার); এরপর test audio দিন বা রেকর্ড করুন। ফল
+        পুরো আয়াতের acoustic difference; “ভুল” বলে নিশ্চিত করবে না।
+      </p>
+      <div class="fieldrow">
+        <label>সঠিক রেফারেন্স অডিও (১–৮টি)
+          <input id="referenceAudioFiles" type="file" accept="audio/*" multiple>
+        </label>
+        <label>টেস্ট তিলাওয়াত ফাইল (ঐচ্ছিক)
+          <input id="testAudioFile" type="file" accept="audio/*">
+        </label>
+      </div>
+      <div class="row">
+        <button id="btnReaderRecordReference" class="btn btn-ghost">সঠিক reference রেকর্ড</button>
+        <button id="btnReaderRecordStart" class="btn">টেস্ট তিলাওয়াত রেকর্ড</button>
+        <button id="btnReaderRecordStop" class="btn btn-ghost" disabled>রেকর্ড থামান</button>
+        <button id="btnReaderCompare" class="btn" disabled>লোকালি তুলনা করুন</button>
+        <button id="btnReaderClear" class="btn btn-ghost">অডিও মুছুন</button>
+      </div>
+      <audio id="readerTestPreview" class="audio-demo-player" controls hidden></audio>
+      <p id="readerAudioStatus" class="muted small" aria-live="polite">অডিও এখনো বাছা হয়নি।</p>
+      <div id="readerDemoResult" class="audio-demo-result" role="status" aria-live="polite">
+        অন্তত একটি রেফারেন্স ও একটি টেস্ট রেকর্ডিং বেছে নিন।
+      </div>
+    </section>
+
     <!-- ============ AUDIO ============ -->
     <section class="card" aria-labelledby="h-audio">
-      <h2 id="h-audio">6 · Microphone lease</h2>
+      <h2 id="h-audio">7 · Microphone lease diagnostics</h2>
       <p class="muted small">
-        STE takes an <em>exclusive</em> microphone lease so it can never fight the existing
-        tracker for the device. This test panel only shows the level; it does not record audio.
-        The local engine currently accepts PCM buffers but is not wired to live capture.
+        This diagnostic control only holds an <em>exclusive</em> microphone lease and shows the
+        level. To make a test recording, use the one-reader panel above; it releases the lease
+        after recording and keeps the audio in browser memory only.
       </p>
       <div class="row">
         <button id="btnMicOn" class="btn">Acquire lease</button>
@@ -152,13 +181,13 @@
 
     <!-- ============ LOCAL RECITATION ENGINE ============ -->
     <section class="card" aria-labelledby="h-local-engine">
-      <h2 id="h-local-engine">7 · Our custom local recitation engine</h2>
+      <h2 id="h-local-engine">8 · Our custom local recitation engine</h2>
       <div id="localEngineStatus"></div>
     </section>
 
     <!-- ============ ERRORS ============ -->
     <section class="card" aria-labelledby="h-errors">
-      <h2 id="h-errors">8 · Errors &amp; rejections</h2>
+      <h2 id="h-errors">9 · Errors &amp; rejections</h2>
       <p class="muted small">Every rejected input appears here with its machine-readable code.</p>
       <ul class="err-list" id="errList"><li class="muted">No errors yet.</li></ul>
     </section>
@@ -167,7 +196,7 @@
 
   <!-- ============ REPORT ============ -->
   <section class="card card-wide" aria-labelledby="h-report">
-    <h2 id="h-report">9 · JSON report viewer</h2>
+    <h2 id="h-report">10 · JSON report viewer</h2>
     <div class="row">
       <button id="btnCopy" class="btn btn-ghost" disabled>Copy JSON</button>
       <button id="btnDownload" class="btn btn-ghost" disabled>Download JSON</button>
@@ -178,7 +207,7 @@
 
   <!-- ============ FEEDBACK ============ -->
   <section class="card card-wide" aria-labelledby="h-feedback">
-    <h2 id="h-feedback">10 · Sample teacher feedback</h2>
+    <h2 id="h-feedback">11 · Sample teacher feedback</h2>
     <p class="muted small">
       How STE would word things — always respectful, never a verdict on an uncertain result.
     </p>
@@ -189,7 +218,7 @@
 
 <footer class="foot">
   <p>
-    Salamot Tajweed Engine v<span id="footVer">0.1.0</span> · Phase 1 + local-engine groundwork ·
+    Salamot Tajweed Engine v<span id="footVer">0.1.0</span> · one-reader local audio demo ·
     স্বয়ংক্রিয় তাজবিদ মূল্যায়ন ভুল হতে পারে; এটি যোগ্য শিক্ষকের বিকল্প নয়।
   </p>
 </footer>

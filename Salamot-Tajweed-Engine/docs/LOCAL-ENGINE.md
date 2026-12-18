@@ -40,9 +40,9 @@ templates, and can be adapted to the existing local candidate selector with
 
 This is an experimental whole-ayah baseline, not a pretrained recognizer. It does not know
 Quran text or phoneme alignment, and a selected result covers the entire ayah rather than a
-word or letter. It can only learn the error labels present in its training examples. The
-current page has no recorded templates, training samples or attached model, so predictions
-are unavailable in the live prototype.
+word or letter. It can only learn the error labels present in its training examples. The current page does
+not train or attach this rule-specific model; its separate one-reader audio panel only compares
+acoustic distance to personal references.
 
 Training records use this shape (features are produced locally; do not commit private voice
 recordings):
@@ -70,8 +70,9 @@ if (fit.ruleCalibration['TJW-MD-001'].status === 'experimental') {
 }
 ```
 
-`extractFeatures` and `model.fit` above are training/runtime APIs; the current page does not
-collect these inputs. Never use synthetic patterns as voice examples.
+The page can capture/upload audio for personal reference comparison, but it does not collect
+teacher-labelled rule-training records or attach a trained model. Never use synthetic patterns
+as voice examples.
 
 Each training rule needs at least two examples from two different speakers; training
 labels must declare the reading explicitly. Calibration speakers must not overlap with
@@ -87,10 +88,28 @@ Even a returned candidate remains `uncertain` and spans the whole ayah.
 
 - No teacher-labelled voice templates or trained model data are bundled; the DTW code is
   present but **untrained**.
-- No live microphone recording is passed to the feature extractor.
+- The one-reader UI can extract uploaded/recorded audio for a same-reader reference comparison, but that audio is not connected to a trained rule-specific model.
 - No Quran text, word alignment, phoneme/letter mapping or rule-location database is bundled.
 - No trained ASR/phoneme-alignment model is present; the one-ayah DTW prototype does not decode Arabic letters or locate a word-level error.
 - No measured precision, recall, false-alarm rate or 80–90% accuracy claim exists.
+
+## One-reader personal reference demo
+
+The test console provides a deliberately narrow way to try your own voice now:
+
+1. Upload or record 1–8 takes by the **same reader**, each treated as a correct recitation of
+   Al-Fatihah 1:2 in the same reading. Two or more are needed to estimate that reader's
+   observed acoustic variation.
+2. Select a separate test recording, or use the mic button to record a new test take.
+3. The browser decodes each clip locally, converts it to mono MFCC features, and compares the
+   test take to the references with DTW. If the test is farther from its nearest reference
+   than the largest pairwise reference distance, it shows “possible acoustic deviation.”
+
+This is a **personal deviation demo**, not rule-specific mistake detection: it cannot tell
+whether the difference is a Tajweed error, identify a rule, or prove the reference is
+correct. With one reference it shows a distance but reports `not_calibrated`. Recording and
+comparison stay in browser memory; no audio is uploaded or written to disk. Files must be
+under 30 MB and clips under 120 seconds; codec support depends on the browser.
 
 Therefore this code is the **in-house engine foundation and selection layer**, not yet a
 working recitation grader. When no local model is attached, `analyze()` returns
@@ -184,15 +203,17 @@ Before any rule becomes `validated`:
 - Future model weights must be bundled or served by the project itself and run in-process;
   do not add an external inference endpoint. If model size makes that impractical, stop and
   get an explicit product decision rather than silently switching providers.
-- Recording and retention are separate opt-in features. The current build captures no audio
-  beyond a temporary microphone-level meter and stores no voice data.
+- Recording is opt-in. The one-reader demo holds an explicitly recorded clip or selected
+  file only in page memory for local comparison; it does not upload, save to disk, or retain
+  it after the page is cleared/reloaded. The underlying audio-engine module still only owns
+  the exclusive mic lease and level meter.
 
 ## Next engineering steps
 
 1. Choose an appropriately licensed, locally bundled Quran text/word/phoneme reference and
    verify it against the selected riwayah.
 2. Obtain expert-approved rule definitions and machine-checkable locations.
-3. Connect live PCM capture through the existing exclusive microphone lease, with clear
-   recording/retention controls.
+3. Connect the in-memory audio features to an experimental rule-specific model only after
+   reviewed labels are available; keep the exclusive lease and clear controls.
 4. Build a consented, teacher-labelled dataset and baseline local model.
 5. Evaluate per rule on unseen reciters before surfacing any candidate to learners.

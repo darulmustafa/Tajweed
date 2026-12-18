@@ -15,9 +15,10 @@ Microphone → Audio capture → Local feature extraction → Project-owned loca
 
 | Stage | Current reality | Location |
 | --- | --- | --- |
-| Microphone | Exclusive lease + level meter only. No recording. | `modules/audio-engine.js` |
+| Microphone | Exclusive lease + level meter; the one-reader demo uses the leased stream for an explicit temporary test recording. | `modules/audio-engine.js`, `ste-test.js` |
 | Audio features | Real in-process MFCC, RMS/dBFS, zero-crossing and quality summary from supplied PCM. | `modules/local-recitation-engine.js` |
-| Local model | In-process contract plus an untrained DTW template prototype for Al-Fatihah 1:2; no voice templates are attached. | `modules/local-recitation-engine.js`, `modules/one-ayah-template-model.js` |
+| One-reader demo | Local file decode or temporary mic recording; compares Al-Fatihah 1:2 against same-reader reference takes and reports acoustic deviation only. | `ste-test.js`, `modules/one-ayah-template-model.js` |
+| Local model | In-process contract plus an untrained DTW rule-template prototype for Al-Fatihah 1:2; no voice templates are attached. | `modules/local-recitation-engine.js`, `modules/one-ayah-template-model.js` |
 | Candidate selection | Real validation of rule, calibration threshold and localized audio range; candidate remains uncertain. | `modules/local-recitation-engine.js` |
 | Quran reference | Metadata only (114 surahs, 6236 ayahs); no text or phoneme mapping. | `modules/quran-reference.js` |
 | Tajweed rules | 24 provisional rules; none expert-validated; no live detection. | `modules/tajweed-rules.js` |
@@ -114,8 +115,8 @@ method exists.
 
 ## 6. Deliberately absent
 
-- trained local model weights and measured thresholds;
-- live recording and microphone-to-PCM handoff;
+- trained rule-specific model weights and measured rule thresholds;
+- automatic microphone-to-rule-model inference (the one-reader comparator currently emits acoustic deviation only);
 - licensed Quran text, word segmentation and phoneme map;
 - fully implemented makhraj or tajweed detection;
 - accuracy/precision/recall claims or a score.

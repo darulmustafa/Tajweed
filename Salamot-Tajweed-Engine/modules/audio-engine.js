@@ -11,7 +11,8 @@
  * holds it and when it is free.
  *
  * HONESTY CONTRACT
- *  - No audio leaves the device, nothing is recorded, no file is written.
+ *  - This module never uploads or persists audio. The test console may use the
+ *    leased stream for an explicit temporary one-reader demo recording.
  *  - No phoneme analysis happens here. Audio feature extraction is handled by
  *    the separate project-owned local-recitation-engine once PCM is supplied.
  */
@@ -83,7 +84,7 @@
           recording: false,
           phonemeAnalysis: false,
           note: e.supported
-            ? 'Microphone lease + level meter only. STE records nothing.'
+            ? 'Exclusive microphone lease + level meter. The caller may make an explicit temporary recording from the granted stream.'
             : 'Microphone API unavailable. This is expected outside a browser or on a non-HTTPS origin.'
         };
       },

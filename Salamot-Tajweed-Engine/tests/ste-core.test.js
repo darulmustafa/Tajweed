@@ -1158,6 +1158,32 @@ test('the prototype is scoped to Al-Fatihah 1:2 and refuses untrained inference'
   assertEqual(model.predict(syntheticAyahFeatures('correct'), { surah: 1, ayah: 2 }).available, false);
 });
 
+test('one-reader audio comparison can flag only acoustic deviation from known-correct references', () => {
+  const references = [
+    syntheticAyahFeatures('correct', 0.01),
+    syntheticAyahFeatures('correct', 0.02)
+  ];
+  const target = { surah: 1, ayah: 2, reading: "Hafs 'an Asim" };
+  const similar = oneAyahTemplateModule.compareWithReferences(
+    references, syntheticAyahFeatures('correct', 0.015), target
+  );
+  assertEqual(similar.available, true);
+  assertEqual(similar.deviationStatus, 'within_reference_variation');
+  assertEqual(similar.scoreType, 'dtw_distance_not_probability');
+  assert(similar.note.includes('not proof of a tajweed error'));
+
+  const different = oneAyahTemplateModule.compareWithReferences(
+    references, syntheticAyahFeatures('error', 0.015), target
+  );
+  assertEqual(different.deviationStatus, 'possible_deviation');
+  assertEqual(different.coverage, 'whole_ayah');
+  const oneReference = oneAyahTemplateModule.compareWithReferences(
+    [references[0]], syntheticAyahFeatures('error', 0.015), target
+  );
+  assertEqual(oneReference.deviationStatus, 'not_calibrated');
+  assertEqual(oneReference.maxReferenceDistance, null);
+});
+
 test('training data must declare the target riwayah and the model enforces its MFCC feature shape', () => {
   const model = oneAyahTemplateModule.createModel();
   const wrongReading = [

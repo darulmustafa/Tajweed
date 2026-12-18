@@ -312,6 +312,19 @@ code, pre, .json { font-family: var(--mono); }
   overflow-wrap: anywhere;
 }
 
+.audio-demo-player { display: block; width: 100%; margin-top: 0.7rem; }
+.audio-demo-result {
+  margin-top: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--bg-raised-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 3rem;
+  overflow-wrap: anywhere;
+}
+.audio-demo-result[data-state="possible_deviation"] { border-color: var(--warn); }
+.audio-demo-result[data-state="within_reference_variation"] { border-color: var(--accent); }
+
 /* ---------------- table ---------------- */
 
 .tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 0.5rem; }

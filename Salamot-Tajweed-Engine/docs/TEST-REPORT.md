@@ -12,9 +12,9 @@ node Salamot-Tajweed-Engine/tests/run-all.js
 
 | Suite | Tests | Passed | Failed |
 | --- | ---: | ---: | ---: |
-| Core + modules | 113 | 113 | 0 |
-| Test page | 21 | 21 | 0 |
-| **Total** | **134** | **134** | **0** |
+| Core + modules | 114 | 114 | 0 |
+| Test page | 25 | 25 | 0 |
+| **Total** | **139** | **139** | **0** |
 
 Machine-readable output: `docs/test-results.json`, regenerated on every run.
 
@@ -35,14 +35,16 @@ The core suite checks that:
 9. model inference receives features and returns no raw PCM or feature matrix in its report.
 
 The separate one-ayah model tests use synthetic MFCC patterns only. They verify target
-and Hafs-reading restriction, MFCC shape limits, supervised template fitting, independent
-speaker splits, multi-rule negative calibration, experimental thresholds, refusal when
-classes cannot be separated, invalidation after model reset, and whole-ayah candidate
-output. These tests validate algorithm plumbing—not Arabic speech recognition or tajweed
-accuracy.
+and Hafs-reading restriction, same-reader reference deviation comparison, MFCC shape limits,
+supervised template fitting, independent speaker splits, multi-rule negative calibration,
+experimental thresholds, refusal when classes cannot be separated, invalidation after model
+reset, and whole-ayah candidate output. These tests validate algorithm plumbing—not Arabic
+speech recognition or tajweed accuracy.
 
-UI tests verify that the page and server policy restrict runtime scripts/network to the
-project origin and that the status panel says plainly the one-ayah prototype is untrained.
+UI tests verify same-origin policy, upload/record controls, and the file-to-feature-to-comparison
+flow with a synthetic mock decoder; the output is checked for honest deviation wording. The
+shim does not exercise real audio codecs, a physical microphone, browser MediaRecorder or
+Android WebView.
 
 ## Core safety coverage
 
@@ -57,8 +59,9 @@ synthetic validated rule proves the gate is not a blanket refusal.
   feature extraction; there is no Arabic voice recognition or tajweed accuracy test.
 - **No trained local model exists.** Candidate-selection tests feed controlled synthetic
   proposals to the selector.
-- **No real recording path is connected.** The microphone module remains a lease and level
-  meter; no audio file is saved.
+- **No real recording was evaluated.** The UI has local file decoding and opt-in temporary
+  mic recording, but no real device/audio-decoder test has been run and this path is not
+  connected to a trained rule-specific model. Audio is not saved to disk.
 - **No Android device/performance test has been run.** The DOM suite is a minimal shim, not a
   real browser or WebView.
 - **No Quran text or phoneme alignment is bundled.** Metadata checks do not validate

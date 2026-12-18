@@ -1,11 +1,11 @@
 {
   "engineVersion": "0.1.0",
   "build": "phase-1",
-  "generatedAt": "2026-12-18T07:05:29.430Z",
+  "generatedAt": "2026-12-18T09:34:47.635Z",
   "node": "v22.22.3",
   "totals": {
-    "total": 113,
-    "passed": 113,
+    "total": 114,
+    "passed": 114,
     "failed": 0
   },
   "groups": [
@@ -18,7 +18,7 @@
           "name": "create() returns an engine with the expected identity",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "a fresh engine reports no modules and no active session",
@@ -30,7 +30,7 @@
           "name": "create() throws on a non-object argument",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "an unknown evidence-policy key is rejected rather than ignored",
@@ -48,7 +48,7 @@
           "name": "engine:ready reaches embedders through the onReady hook",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "a listener attached after create() does not retro-fire",
@@ -67,7 +67,7 @@
           "name": "registerModule() publishes a ready module with capabilities",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "duplicate module registration is refused and emitted as module:rejected",
@@ -79,7 +79,7 @@
           "name": "module without a version is refused",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "module with an illegal name is refused",
@@ -91,7 +91,7 @@
           "name": "module that fails its own validation is refused",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "an unmet dependency marks the module blocked, not ready",
@@ -183,7 +183,7 @@
           "name": "on() rejects a non-function handler",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "a throwing listener cannot break the engine and is reported on the error event",
@@ -202,7 +202,7 @@
           "name": "startSession() builds a session with the right target",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "a second startSession() while one is active is a state error",
@@ -214,7 +214,7 @@
           "name": "surah 0, 115 and a non-integer are rejected",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "an ayah beyond the surah length is rejected",
@@ -232,7 +232,7 @@
           "name": "boundary ayahs are accepted (1:1, 1:7, 114:6, 2:286)",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "getActiveSession() is a snapshot: mutating it does not corrupt the engine",
@@ -275,7 +275,7 @@
           "name": "invalid surah and ayah are rejected",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "out-of-range confidence is rejected (below 0, above 1, NaN)",
@@ -287,7 +287,7 @@
           "name": "non-numeric confidence is rejected",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "null confidence is allowed and preserved as null",
@@ -299,7 +299,7 @@
           "name": "an inverted audio range is rejected",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "a negative word index is rejected",
@@ -324,7 +324,7 @@
           "name": "a bare AI claim with no corroboration is downgraded to uncertain",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "high AI confidence alone can NEVER produce a possible_issue",
@@ -348,7 +348,7 @@
           "name": "an unknown rule id is refused",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "downgrades are announced on observation:downgraded, not hidden",
@@ -372,7 +372,7 @@
           "name": "the gate refuses an audio range shorter than the minimum",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "a manual observation without a verifier is refused",
@@ -396,7 +396,7 @@
           "name": "match and uncertain pass through untouched for normal rules",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         }
       ]
     },
@@ -434,7 +434,7 @@
           "name": "finishSession() produces a schema v1 report with score null",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "finishSession() without a session is a state error",
@@ -452,7 +452,7 @@
           "name": "the report carries a teacher disclaimer and known limitations",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "the report records the evidence policy that produced it",
@@ -464,7 +464,7 @@
           "name": "evaluation module enriches observations with rule context",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "the report is JSON-serialisable and round-trips",
@@ -476,7 +476,7 @@
           "name": "getLastReport() returns a copy, not the live object",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         }
       ]
     },
@@ -495,7 +495,7 @@
           "name": "resetSession() mid-session discards it without emitting a report",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         },
         {
           "name": "a new session can start after a reset",
@@ -507,7 +507,7 @@
           "name": "completed sessions are listed in history",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         }
       ]
     },
@@ -538,7 +538,7 @@
           "name": "a bogus schema from the evaluation module is discarded",
           "passed": true,
           "error": null,
-          "durationMs": 1
+          "durationMs": 0
         }
       ]
     },
@@ -588,7 +588,7 @@
           "name": "the audio engine records that nothing was captured",
           "passed": true,
           "error": null,
-          "durationMs": 0
+          "durationMs": 1
         },
         {
           "name": "no lease is active on a fresh engine",
@@ -619,7 +619,7 @@
           "name": "the in-house feature extractor produces finite MFCC and audio-quality features",
           "passed": true,
           "error": null,
-          "durationMs": 11
+          "durationMs": 12
         },
         {
           "name": "audio feature extraction rejects empty, non-finite and unsupported-rate input",
@@ -661,7 +661,7 @@
     },
     {
       "group": "One-ayah template model",
-      "passed": 7,
+      "passed": 8,
       "failed": 0,
       "tests": [
         {
@@ -671,34 +671,40 @@
           "durationMs": 1
         },
         {
-          "name": "training data must declare the target riwayah and the model enforces its MFCC feature shape",
-          "passed": true,
-          "error": null,
-          "durationMs": 6
-        },
-        {
-          "name": "the DTW model learns a rule-specific experimental threshold from separate reader splits",
+          "name": "one-reader audio comparison can flag only acoustic deviation from known-correct references",
           "passed": true,
           "error": null,
           "durationMs": 3
         },
         {
-          "name": "held-out examples of another labelled error type are negatives for each rule",
+          "name": "training data must declare the target riwayah and the model enforces its MFCC feature shape",
           "passed": true,
           "error": null,
           "durationMs": 4
+        },
+        {
+          "name": "the DTW model learns a rule-specific experimental threshold from separate reader splits",
+          "passed": true,
+          "error": null,
+          "durationMs": 4
+        },
+        {
+          "name": "held-out examples of another labelled error type are negatives for each rule",
+          "passed": true,
+          "error": null,
+          "durationMs": 5
         },
         {
           "name": "the one-ayah model refuses speaker leakage and unreviewed training labels",
           "passed": true,
           "error": null,
-          "durationMs": 4
+          "durationMs": 2
         },
         {
           "name": "one-ayah prototype can attach to the local engine but remains an uncertain whole-ayah candidate",
           "passed": true,
           "error": null,
-          "durationMs": 2
+          "durationMs": 1
         },
         {
           "name": "an uncalibrated or unseparable one-ayah rule never emits candidates",
@@ -723,7 +729,7 @@
           "name": "feedback never calls an uncertain result a mistake",
           "passed": true,
           "error": null,
-          "durationMs": 2
+          "durationMs": 1
         },
         {
           "name": "feedback on demo data shows a demo warning and gives no score",

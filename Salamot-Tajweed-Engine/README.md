@@ -5,10 +5,10 @@
 STE is a project-owned Quran recitation analysis engine. The runtime is designed to work
 without a third-party recitation website, hosted speech API, SDK, CDN, or remote model.
 
-> **Honest status:** the custom audio feature extractor and candidate-selection pipeline are
-> real. A trained project-owned model, Quran text/phoneme reference and live recording path
-> are not. STE therefore does **not** currently assess a real recitation, identify a letter,
-> report a tajweed error, or calculate a score.
+> **Honest status:** the test console now has a one-reader local reference-comparison demo for
+> Al-Fatihah 1:2. It can report acoustic deviation from known-correct takes by the same reader,
+> but cannot identify a tajweed rule or prove an error. The rule-specific project-owned model
+> remains untrained; there is no Quran text/phoneme reference or score.
 
 ## Current capabilities
 
@@ -20,10 +20,11 @@ without a third-party recitation website, hosted speech API, SDK, CDN, or remote
 | One-ayah prototype | Experimental DTW template model for Al-Fatihah 1:2; training/calibration code exists, but no real voice templates are bundled |
 | Candidate selector | Implemented: checks known rules, per-rule calibration threshold and a valid audio time range; candidates remain `uncertain` review prompts |
 | Same-origin network policy | Implemented for the test page and development server (`connect-src 'self'`) |
-| Microphone | Exclusive lease + level meter only; no recording or PCM handoff |
+| One-reader audio demo | Upload or record multiple same-reader reference takes plus a test take; only acoustic deviation is reported |
+| Microphone | Exclusive lease + level meter; the demo uses the leased stream for an explicit, temporary recording |
 | Quran reference | Metadata only: 114 surahs and 6236 ayah counts; no scripture text |
 | Tajweed catalog | 24 provisional rules; none has expert-validated status |
-| Trained model, phoneme alignment, live evaluation, scoring | Not implemented |
+| Rule-specific Tajweed evaluation, phoneme alignment, scoring | Not implemented |
 
 The current page is a laboratory, not the end-user Quran app. It says so in the UI and uses
 DEMO data for all sample observations.
@@ -73,10 +74,12 @@ are labelled for teacher review and remain uncertain. A threshold marked `valida
 requires a named reviewer, evaluation dataset, false-alarm rate and sample count. The STE
 core applies its own evidence gate after that and cannot be bypassed by the UI.
 
-No trained model is bundled yet. Supplying only a correct reference recording is not enough:
-training and validation need diverse, consented examples with expert labels for both correct
-recitation and specific errors. Model weights and measured performance should be added only
-after that work is complete.
+No rule-specific trained model is bundled yet. The one-reader comparison needs at least two
+takes the reader considers correct to estimate their own acoustic variation; that comparison
+is only a deviation prompt. Rule-specific error detection still needs consented,
+teacher-reviewed examples labelled correct and with the exact error, plus independent
+calibration/evaluation data. The current demo does not claim a mistake from acoustic
+similarity alone.
 
 ## Repository layout
 
@@ -88,7 +91,7 @@ Salamot-Tajweed-Engine/
 ├── modules/
 │   ├── local-recitation-engine.js      ← PCM features, local model contract, selector
 │   ├── one-ayah-template-model.js      ← untrained DTW prototype for Al-Fatihah 1:2
-│   ├── audio-engine.js                 ← exclusive mic lease + level meter only
+│   ├── audio-engine.js                 ← exclusive mic lease + level meter
 │   ├── quran-reference.js              ← Kufi ayah metadata; refuses missing scripture
 │   ├── tajweed-rules.js                ← provisional rule catalog
 │   ├── timing-engine.js                ← duration arithmetic only
@@ -113,7 +116,7 @@ Salamot-Tajweed-Engine/
 - The core requires independent evidence, a valid rule, a concrete audio range and expert
   validation. Unsupported or unvalidated results are downgraded to `uncertain` with reasons.
 - Candidate output is a review prompt, not a declared mistake or religious ruling.
-- No microphone audio is recorded, saved or sent anywhere in this build.
+- Microphone recording is explicit and temporary: the demo keeps its recording in page memory only; it does not send audio to a server or persist it to disk.
 - No accuracy percentage is stated until held-out, teacher-labelled evaluation is performed.
 
 See [`docs/LOCAL-ENGINE.md`](docs/LOCAL-ENGINE.md) before adding a model or audio dataset.

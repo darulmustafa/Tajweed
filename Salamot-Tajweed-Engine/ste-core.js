@@ -583,7 +583,7 @@
   var KNOWN_LIMITATIONS = Object.freeze([
     'No tajweed rule is expert-validated yet, so no real observation can reach status "possible_issue" in Phase 1.',
     'No Arabic phoneme analysis is implemented (Phase 6).',
-    'No recitation is recorded by this build; the microphone module is a lease + level meter only. Local feature extraction accepts PCM buffers but is not connected to live recording yet.',
+    'The one-reader console can temporarily compare local audio to personal references, but microphone/file audio is not connected to a trained rule-specific recitation model; no Tajweed error verdict is made.',
     'No Quran text, word segmentation or phoneme mapping is bundled. Only surah/ayah metadata is present (Phase 2).',
     'The project-owned local inference pipeline is implemented, but no trained model or calibrated dataset is attached; voice analysis is unavailable.',
     'Scoring is disabled by design until an expert-verified scoring method exists.'

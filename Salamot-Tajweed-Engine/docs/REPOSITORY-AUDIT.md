@@ -15,9 +15,10 @@ Its test page restricts scripts and network connections to the same origin. The 
 model contract also rejects a remote or network-enabled model manifest.
 
 Static hosting can serve the project files but cannot train a model or provide a server
-runtime. STE's current browser implementation has no trained model, no live microphone
-recording, and no Quran text/phoneme dataset; therefore it does not yet analyze actual
-recitation. If a future artifact becomes too large for normal project hosting, get an
+runtime. The browser now has a single-reader demo that locally compares uploaded/recorded
+audio to the reader's own reference takes and reports acoustic deviation only. There is still
+no trained rule-specific model or Quran text/phoneme dataset, so the demo does not identify
+tajweed errors. If a future artifact becomes too large for normal project hosting, get an
 explicit owner decision on a project-controlled distribution method rather than silently
 adding a third-party service.
 
