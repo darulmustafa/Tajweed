@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Run every STE Phase 1 test.
+ * Run every STE core + local-engine test.
  *
  *   node Salamot-Tajweed-Engine/tests/run-all.js
  *

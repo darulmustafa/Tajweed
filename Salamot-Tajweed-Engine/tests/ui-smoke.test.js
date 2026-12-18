@@ -107,7 +107,7 @@ const REQUIRED_IDS = [
   'inpAyahStart', 'inpAyahEnd', 'ayahHint', 'btnStart', 'btnFinish', 'btnReset',
   'sessionInfo', 'proofButtons', 'proofOut', 'btnObsMatch', 'btnObsUncertain',
   'btnObsIssue', 'btnObsInvalid', 'obsList', 'rulesSummary', 'rulesBody',
-  'btnMicOn', 'btnMicOff', 'meterFill', 'micStatus', 'aiStatus', 'errList',
+  'btnMicOn', 'btnMicOff', 'meterFill', 'micStatus', 'localEngineStatus', 'errList',
   'btnCopy', 'btnDownload', 'reportMeta', 'reportJson', 'feedbackOut', 'footVer',
   'btnRefreshStatus'
 ];
@@ -155,7 +155,8 @@ function buildHarness() {
     'modules/quran-reference.js',
     'modules/tajweed-rules.js',
     'modules/audio-engine.js',
-    'modules/ai-adapter.js',
+    'modules/local-recitation-engine.js',
+    'modules/one-ayah-template-model.js',
     'modules/timing-engine.js',
     'modules/evaluation-engine.js',
     'modules/feedback-engine.js',
@@ -209,6 +210,17 @@ check('the page stylesheet exists and has no external network dependencies', () 
   assert(!/url\(\s*["']?https?:/.test(css), 'stylesheet must not reference remote assets');
   const html = fs.readFileSync(path.join(ROOT, 'ste-test.html'), 'utf8');
   assert(!/<link[^>]+href="https?:/.test(html), 'page must not load remote stylesheets');
+  assert(!/<script[^>]+src="https?:/.test(html), 'page must not load remote scripts');
+  assert(/connect-src 'self'/.test(html), 'CSP must block cross-origin network connections');
+  assert(/script-src 'self'/.test(html), 'CSP must allow only same-origin scripts');
+});
+
+check('the local engine has no network client and the dev server sends a same-origin CSP', () => {
+  const localEngine = fs.readFileSync(path.join(ROOT, 'modules', 'local-recitation-engine.js'), 'utf8');
+  assert(!/\b(fetch|XMLHttpRequest|WebSocket)\b/.test(localEngine), 'local engine must not make network requests');
+  const server = fs.readFileSync(path.join(ROOT, 'dev-server.js'), 'utf8');
+  assert(server.includes("'Content-Security-Policy'"), 'dev server CSP response header missing');
+  assert(server.includes("connect-src 'self'"), 'dev server must disallow cross-origin connections');
 });
 
 check('every element id used by the controller exists in the HTML', () => {
@@ -264,7 +276,7 @@ afterBoot(() => {
 
   check('all seven modules render', () => {
     const list = html('moduleList');
-    ['quran-reference', 'tajweed-rules', 'audio-engine', 'ai-adapter',
+    ['quran-reference', 'tajweed-rules', 'audio-engine', 'local-recitation-engine',
       'timing-engine', 'evaluation-engine', 'feedback-engine'].forEach((n) => {
       assert(list.includes(n), `module not rendered: ${n}`);
     });
@@ -276,9 +288,14 @@ afterBoot(() => {
     assert(!body.includes('badge-ok">validated'), 'no rule may display as validated');
   });
 
-  check('the AI panel states plainly that no model is integrated', () => {
-    assert(/No Quran-specific AI model/.test(html('aiStatus')), 'AI honesty line missing');
-    assert(html('aiStatus').includes('not_tested'), 'untested device items must be visible');
+  check('the local engine panel states no external service is used and no trained model is attached', () => {
+    const panel = html('localEngineStatus');
+    assert(panel.includes('প্রজেক্টের নিজস্ব'), 'in-house engine label missing');
+    assert(panel.includes('ব্যবহৃত নয়'), 'remote-service policy missing');
+    assert(panel.includes('প্রশিক্ষিত মডেল সংযুক্ত নেই'), 'missing-model status must be explicit');
+    assert(panel.includes('সূরা ফাতিহা ১:২'), 'one-ayah prototype target must be visible');
+    assert(panel.includes('labeled sample দিয়ে এখনো train করা হয়নি'), 'untrained prototype status must be explicit');
+    assert(panel.includes('এখনো চালু নয়'), 'unavailable analysis must be explicit');
   });
 
   check('the ayah hint reflects the real Kufi verse count', () => {
@@ -297,7 +314,7 @@ afterBoot(() => {
     assert(obs.includes('downgraded'), 'issue must be shown as downgraded');
   });
 
-  check('the high-confidence AI proof shows a refusal, not a detection', () => {
+  check('the high-confidence local-model proof shows a refusal, not a detection', () => {
     store.proofButtons.children[0].onclick();
     assert(/DOWNGRADED/.test(store.proofOut.textContent),
       'expected a downgrade message, got: ' + store.proofOut.textContent);

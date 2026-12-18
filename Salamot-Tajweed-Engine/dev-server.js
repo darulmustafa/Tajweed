@@ -85,11 +85,18 @@ function resolveSafe(urlPath) {
   return resolved;
 }
 
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; connect-src 'self'; script-src 'self'; " +
+    "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; " +
+    "media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer'
+};
+
 function send(res, status, body, headers) {
   res.writeHead(status, Object.assign({
-    'Cache-Control': 'no-store, must-revalidate',
-    'X-Content-Type-Options': 'nosniff'
-  }, headers || {}));
+    'Cache-Control': 'no-store, must-revalidate'
+  }, SECURITY_HEADERS, headers || {}));
   res.end(body);
 }
 
@@ -130,12 +137,11 @@ const server = http.createServer((req, res) => {
     }
 
     const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
-    res.writeHead(200, {
+    res.writeHead(200, Object.assign({
       'Content-Type': type,
       'Content-Length': stat.size,
-      'Cache-Control': 'no-store, must-revalidate',
-      'X-Content-Type-Options': 'nosniff'
-    });
+      'Cache-Control': 'no-store, must-revalidate'
+    }, SECURITY_HEADERS));
     if (req.method === 'HEAD') { res.end(); return; }
 
     const stream = fs.createReadStream(filePath);

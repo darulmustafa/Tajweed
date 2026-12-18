@@ -1,8 +1,8 @@
 /*!
  * STE Phase 1 test console.
  *
- * Everything here is DEMO data. This file never claims to analyse audio and
- * never presents a score, because no model and no scoring method exist yet.
+ * Everything here is DEMO data. This file never claims to analyse recitation
+ * and never presents a score: the project-owned local model is not bundled yet.
  */
 (function () {
   'use strict';
@@ -77,7 +77,7 @@
     $('footVer').textContent = engine.version;
     renderStatus();
     renderModules();
-    renderAI();
+    renderLocalEngine();
     updateSessionButtons();
   }
 
@@ -108,8 +108,11 @@
     guard('audio-engine', function () {
       engine.registerModule(S.audioEngine.createModule(engine));
     });
-    guard('ai-adapter', function () {
-      engine.registerModule(S.aiAdapter.createModule(engine));
+    guard('local-recitation-engine', function () {
+      var rulesMod = engine.getModule('tajweed-rules');
+      engine.registerModule(S.localRecitationEngine.createModule(engine, {
+        rules: rulesMod ? rulesMod.api : null
+      }));
     });
     guard('timing-engine', function () {
       engine.registerModule(S.timingEngine.createModule(engine));
@@ -131,7 +134,7 @@
     if (rulesMod) renderRules(rulesMod.api);
     renderStatus();
     renderModules();
-    renderAI();
+    renderLocalEngine();
   }
 
   /* ---------------- rendering ---------------- */
@@ -180,31 +183,40 @@
     }).join('');
   }
 
-  function renderAI() {
-    var mod = engine.getModule('ai-adapter');
-    var box = $('aiStatus');
+  function renderLocalEngine() {
+    var mod = engine.getModule('local-recitation-engine');
+    var box = $('localEngineStatus');
     if (!mod) {
-      box.innerHTML = '<p class="muted">AI adapter not registered — that is the Phase 1 default.</p>';
+      box.innerHTML = '<p class="muted">Local engine module is not registered.</p>';
       return;
     }
-    var st = mod.api.getStatus();
-    var rows = st.evaluation.checked.map(function (c) {
-      var cls = c.answer === 'yes' || c.answer === 'yes_after_first_run' ? 'ok'
-        : (c.answer === 'not_tested' || c.answer === 'not_measured_by_us' ? 'off' : 'warn');
-      return '<tr><td>' + c.question + '</td>' +
-        '<td><span class="badge badge-' + cls + '">' + c.answer + '</span></td>' +
-        '<td class="small">' + c.detail + '</td></tr>';
-    }).join('');
+    var status = mod.api.getStatus();
+    var capabilities = mod.api.getCapabilities();
+    var model = status.modelLoaded
+      ? status.model.modelId + ' · v' + status.model.version
+      : 'এখনো প্রশিক্ষিত মডেল সংযুক্ত নেই';
+    var oneAyahStatus = S.oneAyahTemplateModel
+      ? S.oneAyahTemplateModel.createModel().getStatus() : null;
+    var oneAyahLabel = oneAyahStatus
+      ? 'সূরা ফাতিহা ১:২ · ' + (oneAyahStatus.trained
+          ? oneAyahStatus.trainingExampleCount + 'টি labeled sample'
+          : 'প্রোটোটাইপ আছে; labeled sample দিয়ে এখনো train করা হয়নি')
+      : 'এক-আয়াতের model file load হয়নি';
     box.innerHTML =
-      '<p class="lead-warn"><strong>' + st.headline + '</strong></p>' +
-      '<p class="small">' + st.consequence + '</p>' +
-      '<details><summary>Quran Lab TajweedFormer V4 — verification record (' +
-        st.evaluation.documentedOn + ')</summary>' +
-        '<div class="tablewrap"><table class="tbl tbl-tight"><tbody>' + rows + '</tbody></table></div>' +
-        '<p class="small muted">Source: <a href="' + st.evaluation.documentationUrl +
-        '" rel="noreferrer noopener" target="_blank">official SDK documentation</a>. ' +
-        'Items marked <em>not_tested</em> have not been run on a device by this project.</p>' +
-      '</details>';
+      '<p class="lead-warn"><strong>' + status.note + '</strong></p>' +
+      '<dl class="kv">' +
+        '<div class="kv-row"><dt>ইঞ্জিন</dt><dd>Salamot — প্রজেক্টের নিজস্ব</dd></div>' +
+        '<div class="kv-row"><dt>চালানোর ধরন</dt><dd>' + status.execution + ' · একই অ্যাপের ভেতরে</dd></div>' +
+        '<div class="kv-row"><dt>বাইরের inference সেবা</dt><dd>' +
+          (status.externalNetworkAccess ? 'ব্যবহৃত' : 'ব্যবহৃত নয়') + '</dd></div>' +
+        '<div class="kv-row"><dt>লোকাল audio features</dt><dd>' +
+          (capabilities.localFeatureExtraction ? 'MFCC, শক্তি ও zero-crossing প্রস্তুত' : 'নেই') + '</dd></div>' +
+        '<div class="kv-row"><dt>নিজস্ব মডেল</dt><dd>' + model + '</dd></div>' +
+        '<div class="kv-row"><dt>এক-আয়াত প্রোটোটাইপ</dt><dd>' + oneAyahLabel + '</dd></div>' +
+        '<div class="kv-row"><dt>আয়াত যাচাই</dt><dd>' +
+          (status.analysisAvailable ? 'মডেল যুক্ত' : 'এখনো চালু নয়') + '</dd></div>' +
+      '</dl>' +
+      '<p class="small muted">শুধু threshold-পেরোনো অঞ্চল “যাচাই-প্রার্থী” হিসেবে দেখানো হবে; শিক্ষক-যাচাই ও evidence gate ছাড়া একে নিশ্চিত ভুল বলা হবে না।</p>';
   }
 
   function renderRules(api) {
@@ -409,7 +421,7 @@
     if (!added) return;
 
     var verb = added.status === 'possible_issue' ? 'ACCEPTED as an issue' : 'DOWNGRADED to "' + added.status + '"';
-    proofOut('Claim: possible_issue with AI confidence ' + o.aiConfidence + ' → ' + verb +
+    proofOut('Demo claim: possible_issue with local-model confidence ' + o.aiConfidence + ' → ' + verb +
       '. Reasons: ' + (added.evidence.reasons.length ? added.evidence.reasons.join(', ') : 'none needed') + '.');
     renderSession();
   }
@@ -540,7 +552,7 @@
     registerModules();
     renderStatus();
     renderSession();
-    renderAI();
+    renderLocalEngine();
     updateAyahHint();
   }
 

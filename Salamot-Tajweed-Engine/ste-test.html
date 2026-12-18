@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>STE Test Console — Salamot Tajweed Engine 0.1.0</title>
 <link rel="stylesheet" href="ste-styles.css">
 </head>
@@ -26,14 +27,18 @@
 <main class="wrap">
 
   <section class="notice notice-warn" role="status">
-    <h2>এই পেজটি একটি পরীক্ষাগার — এটি মূল অ্যাপ নয়</h2>
+    <h2>নিজস্ব লোকাল ইঞ্জিনের পরীক্ষাগার — এটি মূল অ্যাপ নয়</h2>
     <p>
-      STE এখনো কোনো তিলাওয়াত বিশ্লেষণ করে না। এখানে কোনো AI মডেল যুক্ত নেই, কোনো মাইক্রোফোন
-      রেকর্ডিং নেই এবং কোনো স্কোর নেই। নিচের সব নমুনা <strong>ডেমো ডেটা</strong>।
+      STE-তে কোনো তৃতীয় পক্ষের তিলাওয়াত-সেবা বা বাইরের inference API ব্যবহার করা হয় না।
+      আমাদের লোকাল feature extractor ও সম্ভাব্য ভুল বাছাইয়ের কাঠামো আছে, কিন্তু প্রশিক্ষিত
+      প্রজেক্ট-মালিকানাধীন মডেল, যাচাইকৃত কুরআন টেক্সট এবং লাইভ রেকর্ডিং এখনো যুক্ত হয়নি।
+      তাই এই সংস্করণ প্রকৃত তিলাওয়াত যাচাই করে না; নমুনাগুলো <strong>ডেমো ডেটা</strong>।
     </p>
     <p class="muted">
-      This page is a laboratory. No AI model is connected, nothing is recorded, and no score
-      exists. Every sample below is DEMO data and is never presented as a real evaluation.
+      No third-party recitation service or remote inference API is used. The in-house local
+      feature pipeline and candidate selector are present, but the trained project-owned model,
+      verified Quran reference and live recording are not yet connected. This build does not
+      assess real recitation; sample observations are DEMO data.
     </p>
   </section>
 
@@ -57,7 +62,7 @@
       </p>
       <ul class="module-list" id="moduleList"></ul>
       <div class="row">
-        <button id="btnRegister" class="btn">Register the 7 Phase 1 modules</button>
+        <button id="btnRegister" class="btn">Register the 7 STE modules</button>
         <button id="btnDup" class="btn btn-ghost">Test duplicate handling</button>
       </div>
     </section>
@@ -89,17 +94,17 @@
     <section class="card" aria-labelledby="h-obs">
       <h2 id="h-obs">4 · Add sample observations</h2>
       <p class="muted small">
-        Every button below adds <strong>DEMO</strong> data. Try the AI-claim button to see the
-        evidence gate refuse it.
+        Every button below adds <strong>DEMO</strong> data. Try the model-claim button to see
+        the evidence gate refuse it.
       </p>
       <div class="proof-box">
         <div class="proof-title">
           <strong>The central guarantee</strong>
-          <span class="muted small">AI confidence alone can never produce a verified issue</span>
+          <span class="muted small">Local-model confidence alone can never produce a verified issue</span>
         </div>
         <div class="proof-buttons" id="proofButtons">
-          <button class="btn btn-sm" data-proof="high-confidence">High-confidence AI claim (0.99)</button>
-          <button class="btn btn-sm" data-proof="corroborated">AI claim + corroboration</button>
+          <button class="btn btn-sm" data-proof="high-confidence">High-confidence local-model claim (0.99)</button>
+          <button class="btn btn-sm" data-proof="corroborated">Local-model claim + corroboration</button>
           <button class="btn btn-sm" data-proof="unsupported-rule">Claim about an unverifiable rule</button>
           <button class="btn btn-sm" data-proof="unknown-rule">Claim with an unknown rule id</button>
         </div>
@@ -134,7 +139,8 @@
       <h2 id="h-audio">6 · Microphone lease</h2>
       <p class="muted small">
         STE takes an <em>exclusive</em> microphone lease so it can never fight the existing
-        tracker for the device. Nothing is recorded — the meter only shows level.
+        tracker for the device. This test panel only shows the level; it does not record audio.
+        The local engine currently accepts PCM buffers but is not wired to live capture.
       </p>
       <div class="row">
         <button id="btnMicOn" class="btn">Acquire lease</button>
@@ -144,10 +150,10 @@
       <p class="muted small" id="micStatus">Lease not held.</p>
     </section>
 
-    <!-- ============ AI ============ -->
-    <section class="card" aria-labelledby="h-ai">
-      <h2 id="h-ai">7 · AI model status</h2>
-      <div id="aiStatus"></div>
+    <!-- ============ LOCAL RECITATION ENGINE ============ -->
+    <section class="card" aria-labelledby="h-local-engine">
+      <h2 id="h-local-engine">7 · Our custom local recitation engine</h2>
+      <div id="localEngineStatus"></div>
     </section>
 
     <!-- ============ ERRORS ============ -->
@@ -183,7 +189,7 @@
 
 <footer class="foot">
   <p>
-    Salamot Tajweed Engine v<span id="footVer">0.1.0</span> · Phase 1 ·
+    Salamot Tajweed Engine v<span id="footVer">0.1.0</span> · Phase 1 + local-engine groundwork ·
     স্বয়ংক্রিয় তাজবিদ মূল্যায়ন ভুল হতে পারে; এটি যোগ্য শিক্ষকের বিকল্প নয়।
   </p>
 </footer>
@@ -193,7 +199,8 @@
 <script src="modules/quran-reference.js"></script>
 <script src="modules/tajweed-rules.js"></script>
 <script src="modules/audio-engine.js"></script>
-<script src="modules/ai-adapter.js"></script>
+<script src="modules/local-recitation-engine.js"></script>
+<script src="modules/one-ayah-template-model.js"></script>
 <script src="modules/timing-engine.js"></script>
 <script src="modules/evaluation-engine.js"></script>
 <script src="modules/feedback-engine.js"></script>

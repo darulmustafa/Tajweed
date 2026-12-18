@@ -12,7 +12,8 @@
  *
  * HONESTY CONTRACT
  *  - No audio leaves the device, nothing is recorded, no file is written.
- *  - No phoneme analysis happens here. `analyze()` exists to say so.
+ *  - No phoneme analysis happens here. Audio feature extraction is handled by
+ *    the separate project-owned local-recitation-engine once PCM is supplied.
  */
 (function (root, factory) {
   'use strict';
@@ -214,8 +215,8 @@
       analyze: function () {
         return {
           available: false,
-          reason: 'Phase 1 audio module captures nothing and analyses nothing. ' +
-                  'Phoneme/acoustic analysis arrives in Phases 4-7 behind the AI adapter.'
+          reason: 'The microphone module currently provides a lease and level meter only. ' +
+                  'Live capture is not connected to the project-owned local-recitation-engine yet.'
         };
       },
 

@@ -24,7 +24,7 @@
     },
     "integration_notes": [
       "The existing AL QURAN KAREEM application lives in a separate repository (darulmustafa/AlquranEpoint) and already ships data/quran/ word indexes plus QCF4 Hafs fonts. Phase 2 should consume that already-present, already-licensed data rather than introduce a second Quran text source.",
-      "Quran Lab's SDK exposes model.reference (expected units per ayah) and model.tokens (38 tokens). STE's phoneme layer should join to that vocabulary rather than inventing a parallel one."
+      "The project-owned local model must define its own versioned phoneme/token vocabulary and reference format. Do not depend on a third-party SDK or runtime website."
     ]
   },
   "surahs": [
