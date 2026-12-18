@@ -13,8 +13,8 @@ node Salamot-Tajweed-Engine/tests/run-all.js
 | Suite | Tests | Passed | Failed |
 | --- | ---: | ---: | ---: |
 | Core + modules | 114 | 114 | 0 |
-| Test page | 25 | 25 | 0 |
-| **Total** | **139** | **139** | **0** |
+| Test page | 26 | 26 | 0 |
+| **Total** | **140** | **140** | **0** |
 
 Machine-readable output: `docs/test-results.json`, regenerated on every run.
 

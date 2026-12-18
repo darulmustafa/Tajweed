@@ -25,7 +25,8 @@ mistake and does not identify a rule. There are no trained voice templates, no b
 text/phoneme reference, and no measured accuracy; the rule-specific model remains untrained.
 Audio is decoded in the browser and is not sent to a remote service or stored by the app.
 
-- Test console: [`Salamot-Tajweed-Engine/ste-test.html`](Salamot-Tajweed-Engine/ste-test.html)
+- Homepage (site root): [`index.html`](index.html) — Bengali landing page with a direct link to the demo.
+- Interactive test console: [`Salamot-Tajweed-Engine/ste-test.html`](Salamot-Tajweed-Engine/ste-test.html)
 - Tests: `node Salamot-Tajweed-Engine/tests/run-all.js`
 - Engine and data plan: [`Salamot-Tajweed-Engine/docs/LOCAL-ENGINE.md`](Salamot-Tajweed-Engine/docs/LOCAL-ENGINE.md)
 - Roadmap: [`Salamot-Tajweed-Engine/docs/DEVELOPMENT-ROADMAP.md`](Salamot-Tajweed-Engine/docs/DEVELOPMENT-ROADMAP.md)

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="description" content="নিজের রেফারেন্সের সঙ্গে তিলাওয়াতের অডিও স্থানীয়ভাবে তুলনা করার এক-পাঠক ডেমো।">
+  <title>সালামত তাজবিদ — এক-পাঠক ডেমো</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a1110;
+      --panel: #111c19;
+      --panel-light: #172521;
+      --line: rgba(224, 238, 224, .12);
+      --text: #f3f4eb;
+      --muted: #aebdb2;
+      --green: #a9e5bd;
+      --green-dark: #183728;
+      --gold: #e5c989;
+      --max: 1120px;
+    }
+    * { box-sizing: border-box; }
+    html { min-width: 320px; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 80% 10%, rgba(50, 101, 73, .22), transparent 34rem),
+        radial-gradient(ellipse at 10% 50%, rgba(75, 100, 65, .10), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font: 16px/1.7 system-ui, -apple-system, BlinkMacSystemFont, "Noto Sans Bengali", "Segoe UI", sans-serif;
+    }
+    a { color: inherit; }
+    .shell { width: min(var(--max), calc(100% - 40px)); margin-inline: auto; }
+    .topbar { border-bottom: 1px solid var(--line); }
+    .nav { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px;
+      color: #10231a; background: var(--green); font: 700 25px/1 Georgia, serif;
+      box-shadow: 0 5px 24px rgba(169, 229, 189, .14);
+    }
+    .brand-copy { display: grid; line-height: 1.35; }
+    .brand-copy strong { font-size: 15px; letter-spacing: .01em; }
+    .brand-copy small { color: var(--muted); font-size: 12px; }
+    .status { border: 1px solid rgba(229, 201, 137, .25); border-radius: 999px; padding: 6px 11px; color: var(--gold); font-size: 12px; white-space: nowrap; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr); align-items: center; gap: clamp(34px, 7vw, 92px); padding-block: clamp(62px, 10vw, 112px) 76px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--green); font-size: 13px; font-weight: 650; letter-spacing: .06em; }
+    .eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--green); }
+    h1 { max-width: 690px; margin: 20px 0 16px; font-size: clamp(38px, 6.4vw, 70px); line-height: 1.15; letter-spacing: -.045em; }
+    h1 span { color: var(--green); }
+    .lead { max-width: 620px; margin: 0; color: #c1cdc3; font-size: clamp(16px, 1.8vw, 19px); }
+    .actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 30px; }
+    .button { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 12px; padding: 0 21px; border: 1px solid var(--green); border-radius: 12px; background: var(--green); color: #10221a; font-weight: 750; text-decoration: none; transition: transform .18s ease, background .18s ease; }
+    .button:hover { transform: translateY(-2px); background: #c5f1d1; }
+    .button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+    .arrow { font-size: 20px; line-height: 1; }
+    .action-note { color: var(--muted); font-size: 13px; }
+    .demo-card { position: relative; overflow: hidden; padding: 26px; border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(145deg, rgba(28, 48, 39, .96), rgba(16, 27, 23, .95)); box-shadow: 0 30px 90px rgba(0, 0, 0, .25); }
+    .demo-card::after { position: absolute; content: ""; width: 210px; height: 210px; right: -120px; top: -120px; border-radius: 50%; border: 1px solid rgba(169, 229, 189, .12); box-shadow: 0 0 0 22px rgba(169, 229, 189, .025), 0 0 0 45px rgba(169, 229, 189, .02); }
+    .demo-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .demo-card-head small, .step small { display: block; color: var(--muted); font-size: 12px; }
+    .demo-card-head strong { display: block; margin-top: 3px; font-size: 16px; }
+    .live-dot { width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px rgba(169, 229, 189, .1); }
+    .steps { display: grid; gap: 0; margin-top: 7px; }
+    .step { display: grid; grid-template-columns: 38px 1fr; gap: 13px; align-items: center; padding: 17px 0; border-bottom: 1px solid var(--line); }
+    .step:last-child { border-bottom: 0; padding-bottom: 10px; }
+    .step-num { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgba(169, 229, 189, .25); border-radius: 11px; color: var(--green); font-size: 13px; font-weight: 750; }
+    .step strong { display: block; font-size: 14px; }
+    .privacy { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; padding: 13px 14px; border: 1px solid rgba(169, 229, 189, .13); border-radius: 12px; background: rgba(169, 229, 189, .045); color: #c7d6ca; font-size: 12px; }
+    .privacy b { color: var(--green); white-space: nowrap; }
+    .section { padding-block: 30px 76px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+    .section-heading h2 { margin: 0; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.025em; }
+    .section-heading p { max-width: 510px; margin: 0; color: var(--muted); font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .info { min-height: 168px; padding: 22px; border: 1px solid var(--line); border-radius: 17px; background: rgba(17, 28, 25, .76); }
+    .info-label { color: var(--green); font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+    .info h3 { margin: 10px 0 6px; font-size: 17px; }
+    .info p { margin: 0; color: var(--muted); font-size: 14px; }
+    .caution { display: grid; grid-template-columns: 35px 1fr; gap: 14px; margin-bottom: 76px; padding: 23px; border: 1px solid rgba(229, 201, 137, .2); border-radius: 16px; background: rgba(229, 201, 137, .055); }
+    .caution-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(229, 201, 137, .13); color: var(--gold); font-weight: 800; }
+    .caution h2 { margin: 0 0 4px; color: var(--gold); font-size: 16px; }
+    .caution p { max-width: 930px; margin: 0; color: #d2cdbb; font-size: 14px; }
+    footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .foot { display: flex; justify-content: space-between; gap: 20px; padding-block: 20px; }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; padding-top: 62px; }
+      .demo-card { max-width: 560px; }
+      .section-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .grid { grid-template-columns: 1fr; }
+      .info { min-height: auto; }
+      .foot { flex-direction: column; gap: 5px; }
+    }
+    @media (max-width: 430px) {
+      .shell { width: min(100% - 28px, var(--max)); }
+      .nav { min-height: 68px; }
+      .status { padding: 5px 8px; font-size: 10px; }
+      .brand-copy strong { font-size: 13px; }
+      .brand-copy small { font-size: 10px; }
+      .brand-mark { width: 38px; height: 38px; }
+      .actions { align-items: stretch; flex-direction: column; }
+      .button { width: 100%; }
+      .action-note { text-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell nav">
+      <a class="brand" href="./" aria-label="সালামত তাজবিদ হোম">
+        <span class="brand-mark" aria-hidden="true">س</span>
+        <span class="brand-copy"><strong>সালামত তাজবিদ</strong><small>Salamot Tajweed Engine</small></span>
+      </a>
+      <span class="status">প্রোটোটাইপ · এক-পাঠক ডেমো</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <span class="eyebrow">লোকাল অডিও · হাফস ‘আন আসিম</span>
+        <h1 id="page-title">তিলাওয়াত শুনুন,<br><span>নিজের reference-এর পাশে</span></h1>
+        <p class="lead">একই পাঠকের পরিচিত সঠিক রেফারেন্সের সঙ্গে সূরা ফাতিহা ১:২-এর একটি নতুন তিলাওয়াত তুলনা করুন। এই প্রোটোটাইপ শুধু সম্ভাব্য acoustic পার্থক্য দেখায়—তাজবিদের ভুল নির্ণয় করে না।</p>
+        <div class="actions">
+          <a class="button" href="Salamot-Tajweed-Engine/ste-test.html#one-reader-demo">এক-পাঠক ডেমো খুলুন <span class="arrow" aria-hidden="true">→</span></a>
+          <span class="action-note">কোনো অ্যাকাউন্ট বা আপলোড সার্ভার নেই</span>
+        </div>
+      </div>
+
+      <aside class="demo-card" aria-label="ডেমো ব্যবহারের ধাপ">
+        <div class="demo-card-head">
+          <div><small>আপনার নিজস্ব reference</small><strong>তিনটি সহজ ধাপ</strong></div>
+          <span class="live-dot" aria-hidden="true"></span>
+        </div>
+        <div class="steps">
+          <div class="step"><span class="step-num">০১</span><div><strong>সঠিক তিলাওয়াত দিন</strong><small>একই পাঠকের ১–৮টি reference ফাইল বা রেকর্ডিং</small></div></div>
+          <div class="step"><span class="step-num">০২</span><div><strong>নতুন take পরীক্ষা করুন</strong><small>ফাইল বাছুন বা মাইকে রেকর্ড করুন</small></div></div>
+          <div class="step"><span class="step-num">০৩</span><div><strong>সতর্কভাবে তুলনা দেখুন</strong><small>দুই বা তার বেশি reference-এ ব্যক্তিগত variation মাপা যায়</small></div></div>
+        </div>
+        <div class="privacy"><b>গোপনীয়তা</b><span>অডিও ব্রাউজারেই প্রসেস হয়; সার্ভারে পাঠানো বা ডিস্কে সেভ করা হয় না।</span></div>
+      </aside>
+    </section>
+
+    <section class="section" aria-labelledby="steps-title">
+      <div class="section-heading">
+        <h2 id="steps-title">এখন যা ব্যবহার করতে পারবেন</h2>
+        <p>এটি পূর্ণাঙ্গ তাজবিদ পরীক্ষক নয়; আপনার রেফারেন্সের বাইরে শোনা যেতে পারে এমন acoustic পার্থক্য খুঁজে দেখার ছোট ডেমো।</p>
+      </div>
+      <div class="grid">
+        <article class="info"><span class="info-label">01 · Reference</span><h3>নিজের কণ্ঠের ভিত্তি</h3><p>সঠিক বলে আপনি নিশ্চিত এমন ১–৮টি একই পাঠকের take যোগ করুন। একটি reference থাকলে তুলনা হবে, তবে variation calibration হবে না।</p></article>
+        <article class="info"><span class="info-label">02 · Test take</span><h3>ফাইল বা সরাসরি রেকর্ড</h3><p>একটি আলাদা test recitation আপলোড করুন অথবা মাইক্রোফোনে রেকর্ড করুন। ফাইল ৩০ MB-এর নিচে এবং রেকর্ডিং সর্বোচ্চ ১২০ সেকেন্ড।</p></article>
+        <article class="info"><span class="info-label">03 · Result</span><h3>সম্ভাব্য acoustic deviation</h3><p>ফলটি শুধু আপনার reference-এর তুলনায় অডিও কতটা আলাদা তা জানায়; কোনো নিয়ম, স্কোর বা ভুলের নিশ্চয়তা দেয় না।</p></article>
+      </div>
+    </section>
+
+    <section class="caution" aria-labelledby="caution-title">
+      <span class="caution-icon" aria-hidden="true">!</span>
+      <div><h2 id="caution-title">গুরুত্বপূর্ণ সীমাবদ্ধতা</h2><p>এটি একটি পরীক্ষামূলক UI। কোনো বাস্তব তিলাওয়াত-নমুনায় নির্ভুলতা যাচাই করা হয়নি এবং rule-specific মডেল প্রশিক্ষিত নয়। সম্ভাব্য পার্থক্য তাজবিদের ভুলের প্রমাণ নয়—শেখার জন্য যোগ্য শিক্ষকের পরামর্শ নিন।</p></div>
+    </section>
+  </main>
+
+  <footer><div class="shell foot"><span>Salamot Tajweed Engine · লোকাল-প্রসেসিং প্রোটোটাইপ</span><span>শিক্ষকের বিকল্প নয় · কোনো নির্ভুলতার দাবি নেই</span></div></footer>
+</body>
+</html>

@@ -38,9 +38,11 @@ for the development server:
 node Salamot-Tajweed-Engine/dev-server.js 8100
 ```
 
-Open `http://localhost:8100/`. The server binds to `0.0.0.0`, redirects the root to the
-local test console, serves JSON with the correct MIME type, and blocks cross-origin
-connections with a Content Security Policy. It is a static, read-only development server.
+Open `http://localhost:8100/` for the Bengali homepage, then choose **এক-পাঠক ডেমো খুলুন**
+to open the interactive console. The console is also available directly at
+`http://localhost:8100/Salamot-Tajweed-Engine/ste-test.html`. The server binds to `0.0.0.0`,
+serves JSON with the correct MIME type, and blocks cross-origin connections with a Content
+Security Policy. It is a static, read-only development server.
 
 Run automated tests:
 

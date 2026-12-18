@@ -222,6 +222,18 @@ check('the page loads core before the modules', () => {
   assert(modIdx < testIdx, 'modules must load before the page controller');
 });
 
+check('the repository root has a homepage that links to the one-reader demo', () => {
+  const homepage = fs.readFileSync(path.join(ROOT, '..', 'index.html'), 'utf8');
+  assert(homepage.includes('<html lang="bn">'), 'root homepage must declare Bengali');
+  assert(homepage.includes('এক-পাঠক ডেমো খুলুন'), 'homepage needs a clear demo action');
+  assert(homepage.includes('href="Salamot-Tajweed-Engine/ste-test.html#one-reader-demo"'),
+    'homepage demo action must point directly to the audio panel');
+  const demo = fs.readFileSync(path.join(ROOT, 'ste-test.html'), 'utf8');
+  assert(demo.includes('id="one-reader-demo"'), 'the linked audio panel needs an anchor id');
+  const server = fs.readFileSync(path.join(ROOT, 'dev-server.js'), 'utf8');
+  assert(server.includes("urlPath = '/index.html'"), 'dev server root must serve the homepage');
+});
+
 check('the page declares itself a no-index test page with a DEMO banner', () => {
   const html = fs.readFileSync(path.join(ROOT, 'ste-test.html'), 'utf8');
   assert(html.includes('noindex'), 'test page must not be indexed');

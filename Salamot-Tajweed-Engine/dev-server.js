@@ -6,9 +6,9 @@
  *
  * Why this exists instead of `python3 -m http.server`:
  *
- *  1. The repository root serves a *directory listing* at `/`, which is not the
- *     app. Here `/` redirects to the test console, so a preview or a fresh tab
- *     lands on something useful.
+ *  1. The repository root serves the Bengali landing page at `/`; its primary
+ *     action opens the one-reader audio demo. The engine folder path still
+ *     redirects to the test console.
  *  2. `http.server` guesses MIME types; `.json` served as text/plain breaks
  *     `fetch().json()` in some browsers. This maps the four types STE uses.
  *  3. Caching off, so editing a module and reloading actually shows the change.
@@ -114,8 +114,11 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Root and the module folder both land on the console rather than a listing.
-  if (urlPath === '/' || urlPath === '/Salamot-Tajweed-Engine/' ||
+  // Serve a real homepage at the root. The engine folder itself is a shortcut
+  // to the interactive test console.
+  if (urlPath === '/') {
+    urlPath = '/index.html';
+  } else if (urlPath === '/Salamot-Tajweed-Engine/' ||
       urlPath === '/Salamot-Tajweed-Engine') {
     send(res, 302, '', { Location: ENTRY });
     return;
@@ -164,7 +167,7 @@ server.on('error', (err) => {
 server.listen(PORT, HOST, () => {
   log(`serving ${ROOT}`);
   log(`open    http://localhost:${PORT}${ENTRY}`);
-  log(`root    http://localhost:${PORT}/  → redirects to the console`);
+  log(`root    http://localhost:${PORT}/  → Bengali homepage`);
   log('press Ctrl+C to stop');
 });
 
