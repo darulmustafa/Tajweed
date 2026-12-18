@@ -64,6 +64,52 @@
     return { valid: errors.length === 0, errors: errors };
   }
 
+  function validateLesson(lesson, curriculum) {
+    var errors = [];
+    if (!lesson || typeof lesson !== 'object') {
+      return { valid: false, errors: ['lesson must be an object'] };
+    }
+    if (lesson.schemaVersion !== 'qaida-lesson/v1') errors.push('unsupported lesson schemaVersion');
+    if (typeof lesson.lessonId !== 'string' || !lesson.lessonId) errors.push('lesson needs an id');
+    if (typeof lesson.stageId !== 'string' || !lesson.stageId) errors.push('lesson needs a stageId');
+    if (curriculum && Array.isArray(curriculum.stages) &&
+        !curriculum.stages.some(function (stage) { return stage.id === lesson.stageId; })) {
+      errors.push('lesson references an unknown stage: ' + lesson.stageId);
+    }
+    if (!Array.isArray(lesson.items) || lesson.items.length === 0) {
+      errors.push('lesson items must be a non-empty array');
+    } else {
+      var itemIds = Object.create(null);
+      lesson.items.forEach(function (item, index) {
+        if (!item || typeof item !== 'object') {
+          errors.push('lesson item ' + index + ' must be an object');
+          return;
+        }
+        if (typeof item.id !== 'string' || !item.id) errors.push('lesson item ' + index + ' needs an id');
+        else if (itemIds[item.id]) errors.push('duplicate lesson item id: ' + item.id);
+        else itemIds[item.id] = true;
+        if (typeof item.glyph !== 'string' || !item.glyph) {
+          errors.push('lesson item ' + (item.id || index) + ' needs a glyph');
+        }
+      });
+    }
+    if (lesson.quiz) {
+      if (!Array.isArray(lesson.quiz.choiceIds) || lesson.quiz.choiceIds.length < 2) {
+        errors.push('quiz needs at least two choices');
+      } else {
+        lesson.quiz.choiceIds.forEach(function (id) {
+          if (!lesson.items || !lesson.items.some(function (item) { return item.id === id; })) {
+            errors.push('quiz choice references an unknown item: ' + id);
+          }
+        });
+        if (lesson.quiz.choiceIds.indexOf(lesson.quiz.answerId) === -1) {
+          errors.push('quiz answer must be one of the choices');
+        }
+      }
+    }
+    return { valid: errors.length === 0, errors: errors };
+  }
+
   function getAvailableStages(curriculum, completedIds) {
     var check = validate(curriculum);
     if (!check.valid) throw new Error('Invalid curriculum: ' + check.errors.join('; '));
@@ -91,6 +137,7 @@
 
   return {
     validate: validate,
+    validateLesson: validateLesson,
     getAvailableStages: getAvailableStages,
     getProgress: getProgress
   };

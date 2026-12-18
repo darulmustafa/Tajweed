@@ -3,6 +3,13 @@
 
   var stageList = document.getElementById('stageList');
   var curriculumStatus = document.getElementById('curriculumStatus');
+  var letterGrid = document.getElementById('letterGrid');
+  var quizPrompt = document.getElementById('quizPrompt');
+  var quizChoices = document.getElementById('quizChoices');
+  var quizFeedback = document.getElementById('quizFeedback');
+  var lessonStatus = document.getElementById('lessonStatus');
+  var lessonTitle = document.getElementById('first-lesson-title');
+  var lessonDescription = document.getElementById('lessonDescription');
   var api = window.QaidaCurriculum;
 
   function node(tag, className, text) {
@@ -14,6 +21,7 @@
 
   function statusLabel(status) {
     var labels = {
+      lesson_01_draft: 'প্রথম পাঠ · শিক্ষক-যাচাই বাকি',
       outline_only: 'পাঠক্রমের খসড়া',
       needs_teacher_content: 'শিক্ষক-যাচাই দরকার',
       needs_teacher_rules_and_audio: 'নিয়ম ও অডিও দরকার',
@@ -53,30 +61,82 @@
     return details;
   }
 
+  function renderLetterLesson(lesson) {
+    var result = api.validateLesson(lesson);
+    if (!result.valid) throw new Error(result.errors.join(' · '));
+
+    lessonTitle.textContent = lesson.titleBn;
+    lessonDescription.textContent = lesson.descriptionBn;
+    letterGrid.replaceChildren();
+    lesson.items.forEach(function (item) {
+      var card = node('article', 'letter-card');
+      card.appendChild(node('span', 'letter-glyph', item.glyph));
+      var names = node('span', 'letter-names');
+      names.appendChild(node('strong', '', item.nameBn));
+      names.appendChild(node('small', '', item.nameLatin));
+      card.appendChild(names);
+      letterGrid.appendChild(card);
+    });
+
+    var itemById = Object.create(null);
+    lesson.items.forEach(function (item) { itemById[item.id] = item; });
+    quizPrompt.textContent = lesson.quiz.promptBn;
+    quizChoices.replaceChildren();
+    lesson.quiz.choiceIds.forEach(function (id) {
+      var item = itemById[id];
+      var button = node('button', 'quiz-choice', item.glyph);
+      button.type = 'button';
+      button.setAttribute('aria-label', item.nameBn + ' (' + item.nameLatin + ')');
+      button.addEventListener('click', function () {
+        var correct = id === lesson.quiz.answerId;
+        quizFeedback.className = 'quiz-feedback ' + (correct ? 'is-correct' : 'is-retry');
+        quizFeedback.textContent = correct
+          ? 'ঠিক—' + item.nameBn + ' (' + item.glyph + ')। এটি শুধু লিখিত হরফ চেনার অনুশীলন।'
+          : 'এখনো মেলেনি। হরফের নাম দেখে আবার চেষ্টা করুন।';
+      });
+      quizChoices.appendChild(button);
+    });
+    lessonStatus.textContent = lesson.reviewStatus === 'draft_needs_teacher_review'
+      ? 'খসড়া পাঠ · শিক্ষক-যাচাই বাকি · অডিও উচ্চারণ পরীক্ষা নেই'
+      : 'পাঠের অবস্থা: ' + lesson.reviewStatus;
+  }
+
   function showError(message) {
     curriculumStatus.textContent = 'পাঠক্রম লোড হয়নি';
     stageList.replaceChildren(node('div', 'empty', message));
+    if (lessonStatus) lessonStatus.textContent = message;
   }
 
-  if (!api || typeof api.validate !== 'function') {
+  if (!api || typeof api.validate !== 'function' || typeof api.validateLesson !== 'function') {
     showError('পাঠক্রম যাচাইয়ের module লোড হয়নি।');
     return;
   }
 
-  fetch('Qaida-Learning-Engine/data/curriculum.json')
-    .then(function (response) {
+  Promise.all([
+    fetch('Qaida-Learning-Engine/data/curriculum.json').then(function (response) {
       if (!response.ok) throw new Error('পাঠক্রমের ফাইল পাওয়া যায়নি।');
       return response.json();
+    }),
+    fetch('Qaida-Learning-Engine/data/letters-01.json').then(function (response) {
+      if (!response.ok) throw new Error('প্রথম হরফ-পাঠের ফাইল পাওয়া যায়নি।');
+      return response.json();
     })
-    .then(function (curriculum) {
-      var result = api.validate(curriculum);
-      if (!result.valid) throw new Error(result.errors.join(' · '));
-      stageList.replaceChildren();
-      curriculum.stages.slice().sort(function (a, b) { return a.order - b.order; })
-        .forEach(function (stage) { stageList.appendChild(renderStage(stage)); });
-      curriculumStatus.textContent = curriculum.stages.length + 'টি ধাপ · অডিও পরীক্ষা এখনো চালু নয়';
-    })
-    .catch(function (error) {
-      showError(error && error.message ? error.message : 'পাঠক্রম লোড করা যায়নি।');
-    });
+  ]).then(function (data) {
+    var curriculum = data[0];
+    var lesson = data[1];
+    var curriculumResult = api.validate(curriculum);
+    if (!curriculumResult.valid) throw new Error(curriculumResult.errors.join(' · '));
+    if (curriculum.stages[0].id !== lesson.stageId ||
+        curriculum.stages[0].lessonIds.indexOf(lesson.lessonId) === -1) {
+      throw new Error('প্রথম পাঠটি curriculum-এর প্রথম ধাপের সঙ্গে মেলে না।');
+    }
+
+    renderLetterLesson(lesson);
+    stageList.replaceChildren();
+    curriculum.stages.slice().sort(function (a, b) { return a.order - b.order; })
+      .forEach(function (stage) { stageList.appendChild(renderStage(stage)); });
+    curriculumStatus.textContent = curriculum.stages.length + 'টি ধাপ · অডিও বিশ্লেষণ এখনো নেই';
+  }).catch(function (error) {
+    showError(error && error.message ? error.message : 'পাঠক্রম লোড করা যায়নি।');
+  });
 })();

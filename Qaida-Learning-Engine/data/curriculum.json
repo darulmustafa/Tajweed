@@ -18,7 +18,7 @@
       "lessonIds": ["letters-01", "letters-forms-01"],
       "sampleGlyphs": ["ا", "ب", "ت", "ث", "ج", "ح", "خ"],
       "assessmentUnit": "letter_identity",
-      "status": "outline_only"
+      "status": "lesson_01_draft"
     },
     {
       "id": "makharij",

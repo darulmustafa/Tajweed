@@ -50,6 +50,26 @@
     .summary p { margin: 0; color: var(--muted); font-size: 14px; }
     .notice { margin: 0 0 36px; border: 1px solid rgba(228, 204, 148, .24); border-radius: 14px; padding: 16px 18px; background: rgba(228, 204, 148, .055); color: #ddd4bd; font-size: 14px; }
     .notice strong { color: var(--gold); }
+    .first-lesson { margin-bottom: 48px; border: 1px solid var(--line); border-radius: 18px; padding: clamp(18px, 4vw, 28px); background: linear-gradient(150deg, rgba(24, 38, 33, .92), rgba(16, 25, 22, .96)); }
+    .first-lesson-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+    .first-lesson h2 { margin: 0 0 5px; font-size: clamp(21px, 3vw, 28px); }
+    .first-lesson-head p { margin: 0; color: var(--muted); font-size: 14px; }
+    .letter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; direction: rtl; }
+    .letter-card { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 94px; border: 1px solid var(--line); border-radius: 13px; background: rgba(9, 16, 14, .48); }
+    .letter-glyph { color: var(--accent); font: 42px/1.2 "Noto Naskh Arabic", "Traditional Arabic", serif; }
+    .letter-names { display: grid; direction: ltr; text-align: left; }
+    .letter-names strong { font-size: 14px; }
+    .letter-names small { color: var(--muted); font-size: 12px; }
+    .quiz-box { margin-top: 22px; padding-top: 19px; border-top: 1px solid var(--line); }
+    .quiz-box h3 { margin: 0 0 4px; font-size: 16px; }
+    .quiz-box p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .quiz-choices { display: flex; flex-wrap: wrap; gap: 9px; direction: rtl; }
+    .quiz-choice { width: 58px; height: 58px; border: 1px solid rgba(185, 231, 198, .32); border-radius: 12px; color: var(--accent); background: #13201a; font: 34px/1 "Noto Naskh Arabic", "Traditional Arabic", serif; cursor: pointer; }
+    .quiz-choice:hover { background: #20382b; }
+    .quiz-choice:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .quiz-feedback { min-height: 28px; margin-top: 10px !important; }
+    .quiz-feedback.is-correct { color: var(--accent); }
+    .quiz-feedback.is-retry { color: var(--gold); }
     .section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
     .section-head h2 { margin: 0; font-size: clamp(23px, 3vw, 30px); }
     .progress { color: var(--muted); font-size: 13px; white-space: nowrap; }
@@ -73,6 +93,7 @@
     @media (max-width: 720px) {
       .hero { grid-template-columns: 1fr; gap: 22px; padding-top: 10px; }
       .stage-list { grid-template-columns: 1fr; }
+      .letter-card { min-height: 82px; }
       .section-head { align-items: flex-start; flex-direction: column; gap: 4px; }
       .foot { flex-direction: column; gap: 4px; }
     }
@@ -80,6 +101,8 @@
       .shell { width: min(100% - 28px, var(--max)); }
       .badge { font-size: 10px; padding-inline: 8px; }
       .brand strong { font-size: 13px; }
+      .letter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .letter-card { gap: 8px; }
     }
   </style>
 </head>
@@ -111,6 +134,24 @@
     </section>
 
     <div class="notice"><strong>গুরুত্বপূর্ণ:</strong> ধাপের ক্রমটি একটি প্রস্তাবিত কাঠামো। যে কায়দা বই ও হাফস ‘আন আসিমের যে পদ্ধতি অনুসরণ করা হবে, তা শিক্ষক দিয়ে যাচাই করে তারপর উদাহরণ ও রেকর্ডিং যোগ করতে হবে।</div>
+
+    <section class="first-lesson" aria-labelledby="first-lesson-title">
+      <div class="first-lesson-head">
+        <div>
+          <span class="eyebrow">পাঠ ০১ · শুধু হরফ চেনা</span>
+          <h2 id="first-lesson-title">প্রথম পাঠ লোড হচ্ছে…</h2>
+          <p id="lessonDescription">প্রথমে লিখিত আকৃতি ও নাম চিনুন। এটি এখনো উচ্চারণ বা মাখরাজের পরীক্ষা নয়।</p>
+        </div>
+        <span class="badge" id="lessonStatus" aria-live="polite">পাঠ লোড হচ্ছে…</span>
+      </div>
+      <div class="letter-grid" id="letterGrid" aria-label="প্রথম পাঠের হরফ"></div>
+      <div class="quiz-box">
+        <h3>ছোট অনুশীলন</h3>
+        <p id="quizPrompt">প্রশ্ন লোড হচ্ছে…</p>
+        <div class="quiz-choices" id="quizChoices" role="group" aria-label="হরফের উত্তর বাছুন"></div>
+        <p class="quiz-feedback" id="quizFeedback" role="status" aria-live="polite"></p>
+      </div>
+    </section>
 
     <section aria-labelledby="curriculum-title">
       <div class="section-head">

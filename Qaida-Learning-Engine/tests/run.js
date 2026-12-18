@@ -10,6 +10,9 @@ const curriculum = JSON.parse(fs.readFileSync(
 const lessonTemplate = JSON.parse(fs.readFileSync(
   path.join(__dirname, '..', 'data', 'lesson-template.json'), 'utf8'
 ));
+const firstLetterLesson = JSON.parse(fs.readFileSync(
+  path.join(__dirname, '..', 'data', 'letters-01.json'), 'utf8'
+));
 
 const tests = [];
 function test(name, fn) { tests.push({ name, fn }); }
@@ -46,7 +49,17 @@ test('makharij and harakat unlock only after their prerequisites', () => {
   );
 });
 
-test('the first sample lesson is a draft and waits for teacher review', () => {
+test('the first letter lesson is a visual-recognition draft, not an audio test', () => {
+  const result = curriculumApi.validateLesson(firstLetterLesson, curriculum);
+  assert.strictEqual(result.valid, true, result.errors.join('; '));
+  assert.strictEqual(firstLetterLesson.lessonId, 'letters-01');
+  assert.strictEqual(firstLetterLesson.learningMode, 'visual_recognition');
+  assert.strictEqual(firstLetterLesson.teacherReview.status, 'pending');
+  assert.strictEqual(firstLetterLesson.audioExamples.length, 0);
+  assert(firstLetterLesson.quiz.choiceIds.includes(firstLetterLesson.quiz.answerId));
+});
+
+test('the harakat sample lesson is a draft and waits for teacher review', () => {
   assert.strictEqual(lessonTemplate.schemaVersion, 'qaida-lesson/v1');
   assert.strictEqual(lessonTemplate.reviewStatus, 'draft');
   assert.strictEqual(lessonTemplate.items.length, 3);

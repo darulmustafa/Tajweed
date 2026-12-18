@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "qaida-lesson/v1",
+  "lessonId": "letters-01",
+  "stageId": "letters",
+  "titleBn": "প্রথম পাঠ: আলাদা হরফ চিনুন",
+  "reviewStatus": "draft_needs_teacher_review",
+  "learningMode": "visual_recognition",
+  "descriptionBn": "এ পাঠে চারটি হরফের আলাদা লিখিত রূপ ও নাম দেখানো হয়েছে। এটি এখনো উচ্চারণ, মাখরাজ বা তিলাওয়াত পরীক্ষা করে না।",
+  "items": [
+    {
+      "id": "alif",
+      "glyph": "ا",
+      "nameBn": "আলিফ",
+      "nameLatin": "alif"
+    },
+    {
+      "id": "ba",
+      "glyph": "ب",
+      "nameBn": "বা",
+      "nameLatin": "bāʾ"
+    },
+    {
+      "id": "ta",
+      "glyph": "ت",
+      "nameBn": "তা",
+      "nameLatin": "tāʾ"
+    },
+    {
+      "id": "tha",
+      "glyph": "ث",
+      "nameBn": "থা",
+      "nameLatin": "thāʾ"
+    }
+  ],
+  "quiz": {
+    "promptBn": "বা (ب) হরফটি বেছে নিন।",
+    "choiceIds": ["alif", "ba", "ta", "tha"],
+    "answerId": "ba"
+  },
+  "audioExamples": [],
+  "teacherReview": {
+    "status": "pending",
+    "note": "হরফের নাম ও প্রাথমিক পাঠক্রম শিক্ষক দিয়ে যাচাই করতে হবে।"
+  }
+}

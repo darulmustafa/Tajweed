@@ -5,8 +5,9 @@
 ## এখন কী আছে
 
 - `data/curriculum.json` — prerequisite-সহ ১১টি শেখার ধাপের প্রস্তাবিত outline।
-- `data/lesson-template.json` — হরকতের একটি draft lesson-এর data shape; এটি শিক্ষক-অনুমোদিত পাঠ বা audio detector নয়।
-- `modules/curriculum.js` — stage dependency যাচাই ও পরের উপলভ্য ধাপ নির্ধারণ।
+- `data/letters-01.json` — চারটি আলাদা হরফ চেনার প্রথম visual lesson; নাম/পাঠ শিক্ষক-যাচাই বাকি, কোনো audio নেই।
+- `data/lesson-template.json` — হরকতের পরের draft lesson-এর data shape; এটি শিক্ষক-অনুমোদিত পাঠ বা audio detector নয়।
+- `modules/curriculum.js` — curriculum ও lesson structure যাচাই, stage dependency এবং পরের উপলভ্য ধাপ নির্ধারণ।
 - `tests/run.js` — curriculum schema/order/prerequisite-এর পরীক্ষা।
 - repository root-এর `index.html` — ধাপগুলো দেখানোর starter page।
 

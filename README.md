@@ -6,7 +6,7 @@
 
 ## বর্তমান অবস্থা
 
-এখন আছে কেবল একটি curriculum কাঠামো ও ধাপ দেখানোর starter page। এটি এখনো তিলাওয়াত শুনে হরফ বা তাজবিদের ভুল শনাক্ত করে না, অডিও score দেয় না এবং ৮০–৯০% accuracy দাবি করে না। আগের acoustic-reference demo ও তার test console এই নতুন শুরুর অংশ নয়।
+এখন আছে curriculum কাঠামো এবং আলাদা হরফের নাম/আকৃতি চেনার একটি ছোট visual lesson। এই quiz লেখা দেখে হরফ চেনা পরীক্ষা করে; তিলাওয়াত, উচ্চারণ বা মাখরাজ শোনে না। কোনো Tajweed detector, audio score বা ৮০–৯০% accuracy claim নেই। আগের acoustic-reference demo ও test console এই নতুন শুরুর অংশ নয়।
 
 ## চালিয়ে দেখুন
 
