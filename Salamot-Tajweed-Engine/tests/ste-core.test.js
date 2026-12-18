@@ -1,5 +1,5 @@
 /**
- * STE Phase 1 automated test suite.
+ * STE core + project-owned local-engine automated test suite.
  *
  * Run:  node Salmon.../tests/run-tests.js
  * No dependencies, no network, no browser.
@@ -18,7 +18,8 @@ const Core = require(path.join(ROOT, 'ste-core.js'));
 const quranRefModule = require(path.join(ROOT, 'modules', 'quran-reference.js'));
 const rulesModule = require(path.join(ROOT, 'modules', 'tajweed-rules.js'));
 const audioModule = require(path.join(ROOT, 'modules', 'audio-engine.js'));
-const aiModule = require(path.join(ROOT, 'modules', 'ai-adapter.js'));
+const localRecitationModule = require(path.join(ROOT, 'modules', 'local-recitation-engine.js'));
+const oneAyahTemplateModule = require(path.join(ROOT, 'modules', 'one-ayah-template-model.js'));
 const timingModule = require(path.join(ROOT, 'modules', 'timing-engine.js'));
 const evaluationModule = require(path.join(ROOT, 'modules', 'evaluation-engine.js'));
 const feedbackModule = require(path.join(ROOT, 'modules', 'feedback-engine.js'));
@@ -31,6 +32,7 @@ const rulesData = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'tajweed-ru
  * ------------------------------------------------------------------ */
 
 const results = [];
+const pendingTests = [];
 let currentGroup = 'general';
 
 function group(name) { currentGroup = name; }
@@ -38,14 +40,25 @@ function group(name) { currentGroup = name; }
 function test(name, fn) {
   const record = { group: currentGroup, name, passed: false, error: null, durationMs: 0 };
   const started = Date.now();
-  try {
-    fn();
-    record.passed = true;
-  } catch (err) {
-    record.error = err && err.stack ? String(err.message) : String(err);
-  }
-  record.durationMs = Date.now() - started;
   results.push(record);
+  try {
+    const value = fn();
+    if (value && typeof value.then === 'function') {
+      pendingTests.push(Promise.resolve(value).then(() => {
+        record.passed = true;
+      }, (err) => {
+        record.error = err && err.message ? String(err.message) : String(err);
+      }).then(() => {
+        record.durationMs = Date.now() - started;
+      }));
+    } else {
+      record.passed = true;
+      record.durationMs = Date.now() - started;
+    }
+  } catch (err) {
+    record.error = err && err.message ? String(err.message) : String(err);
+    record.durationMs = Date.now() - started;
+  }
 }
 
 function assert(cond, msg) {
@@ -79,10 +92,9 @@ function buildEngine(options) {
   engine.registerModule(rulesModule.createModule(engine, rulesData));
   engine.registerModule(quranRefModule.createModule(engine, quranData));
   engine.registerModule(audioModule.createModule(engine));
-  const ai = aiModule.createModule(engine);
-  engine.registerModule(ai);
-  engine.registerModule(timingModule.createModule(engine));
   const rulesApi = engine.getModule('tajweed-rules').api;
+  engine.registerModule(localRecitationModule.createModule(engine, { rules: rulesApi }));
+  engine.registerModule(timingModule.createModule(engine));
   engine.registerModule(evaluationModule.createModule(engine, { rules: rulesApi }));
   engine.registerModule(feedbackModule.createModule(engine, {
     evaluation: engine.getModule('evaluation-engine').api
@@ -223,7 +235,7 @@ test('all seven STE modules register successfully', () => {
   const engine = buildEngine();
   const names = engine.getModules().map(m => m.name).sort();
   assertEqual(names.length, 7, 'module count');
-  ['ai-adapter', 'audio-engine', 'evaluation-engine', 'feedback-engine',
+  ['audio-engine', 'evaluation-engine', 'feedback-engine', 'local-recitation-engine',
     'quran-reference', 'tajweed-rules', 'timing-engine'].forEach((n) => {
     assert(names.includes(n), `missing module ${n}`);
   });
@@ -728,7 +740,7 @@ test('the report carries a teacher disclaimer and known limitations', () => {
   const report = engine.finishSession();
   assert(report.disclaimer.includes('does not replace a qualified teacher'));
   assert(report.limitations.length >= 5, 'limitations must be listed');
-  assert(report.limitations.join(' ').includes('No Quran-specific AI model'));
+  assert(report.limitations.join(' ').includes('no trained model or calibrated dataset'));
 });
 
 test('the report records the evidence policy that produced it', () => {
@@ -905,7 +917,7 @@ test('the audio engine refuses to analyse and says so', () => {
   const engine = buildEngine();
   const res = engine.getModule('audio-engine').api.analyze();
   assertEqual(res.available, false);
-  assert(res.reason.includes('Phase 1'));
+  assert(res.reason.includes('not connected to the project-owned local-recitation-engine'));
 });
 
 test('the audio engine records that nothing was captured', () => {
@@ -934,50 +946,385 @@ test('lease acquisition fails cleanly (not silently) when no microphone API exis
 });
 
 /* ================================================================== *
- * 14. AI adapter — honesty
+ * 14. Project-owned local recitation engine
  * ================================================================== */
 
-group('AI adapter');
+group('Local recitation engine');
 
-test('no model is reported as available', () => {
+function localTestModel(infer, calibration) {
+  return {
+    manifest: {
+      schemaVersion: localRecitationModule.MODEL_SCHEMA,
+      modelId: 'ste-test-local-model',
+      version: 'test.1',
+      origin: 'project',
+      execution: 'in_process',
+      networkAccess: false
+    },
+    calibration: calibration || {
+      rules: {
+        'TJW-NT-001': { status: 'experimental', threshold: 0.8 }
+      }
+    },
+    infer: infer || (() => ({ candidates: [] }))
+  };
+}
+
+test('the engine is project-local and refuses inference until our model is attached', async () => {
   const engine = buildEngine();
-  const ai = engine.getModule('ai-adapter').api;
-  assertEqual(ai.isModelAvailable(), false);
-  assertEqual(ai.getStatus().modelIntegrated, false);
+  const local = engine.getModule('local-recitation-engine').api;
+  const status = local.getStatus();
+  assertEqual(status.externalNetworkAccess, false);
+  assertEqual(status.execution, 'in_process');
+  assertEqual(status.modelLoaded, false);
+  assertEqual(status.analysisAvailable, false);
+  const result = await local.analyze({ pcm: new Float32Array(3200), sampleRate: 16000, target: { surah: 1, ayah: 2 } });
+  assertEqual(result.available, false);
+  assertEqual(result.candidates.length, 0);
+  assert(result.reason.includes('will not call a remote service'));
 });
 
-test('the AI status tells the user what that means for certainty', () => {
-  const engine = buildEngine();
-  const st = engine.getModule('ai-adapter').api.getStatus();
-  assert(st.headline.toLowerCase().includes('no quran-specific ai model'));
-  assert(st.consequence.includes('uncertain'));
+test('the in-house feature extractor produces finite MFCC and audio-quality features', () => {
+  const sampleRate = 16000;
+  const samples = new Float32Array(4000);
+  for (let i = 0; i < samples.length; i++) samples[i] = 0.3 * Math.sin(2 * Math.PI * 440 * i / sampleRate);
+  const features = localRecitationModule.extractFeatures(samples, sampleRate);
+  assertEqual(features.schemaVersion, localRecitationModule.FEATURE_SCHEMA);
+  assertEqual(features.sampleRate, sampleRate);
+  assertEqual(features.durationMs, 250);
+  assert(features.frameCount > 1);
+  assertEqual(features.frames[0].mfcc.length, 13);
+  assert(features.frames[0].mfcc.every(Number.isFinite), 'MFCC values must be finite');
+  assert(features.frames[0].rms > 0, 'sine-wave test should have non-zero energy');
+  assert(features.quality.clippedSampleShare === 0, 'quiet sine wave should not clip');
+  assert(features.note.includes('not a tajweed judgement'));
 });
 
-test('the provider contract rejects an incomplete provider', () => {
+test('audio feature extraction rejects empty, non-finite and unsupported-rate input', () => {
+  assertThrows(() => localRecitationModule.extractFeatures([], 16000), 'invalid_audio');
+  assertThrows(() => localRecitationModule.extractFeatures([0, NaN, 0], 16000), 'invalid_audio');
+  assertThrows(() => localRecitationModule.extractFeatures([0, 0], 4000), 'invalid_sample_rate');
+});
+
+test('remote, third-party and network-enabled model manifests are refused', () => {
   const engine = buildEngine();
-  const ai = engine.getModule('ai-adapter').api;
-  assertThrows(() => ai.registerProvider({ providerId: 'half' }), e => e.message.includes('missing'));
-  const ok = ai.registerProvider({
-    providerId: 'ok', getCapabilities: () => ({}), getModelInfo: () => ({})
+  const local = engine.getModule('local-recitation-engine').api;
+  const remote = localTestModel();
+  remote.manifest.origin = 'third_party';
+  remote.manifest.execution = 'remote';
+  remote.manifest.networkAccess = true;
+  assertThrows(() => local.attachLocalModel(remote), 'remote_model_refused');
+  assertEqual(local.getStatus().modelLoaded, false);
+});
+
+test('only above-threshold, supported, time-localized candidates are selected for teacher review', () => {
+  const engine = buildEngine();
+  const local = engine.getModule('local-recitation-engine').api;
+  local.attachLocalModel(localTestModel());
+  const result = local.selectCandidates([
+    { ruleId: 'TJW-NT-001', confidence: 0.95, wordIndex: 2, audioTimeRange: { startMs: 100, endMs: 240 } },
+    { ruleId: 'TJW-NT-001', confidence: 0.70, audioTimeRange: { startMs: 250, endMs: 380 } },
+    { ruleId: 'TJW-MK-001', confidence: 0.99, audioTimeRange: { startMs: 400, endMs: 540 } },
+    { ruleId: 'TJW-DOES-NOT-EXIST', confidence: 0.99, audioTimeRange: { startMs: 600, endMs: 740 } },
+    { ruleId: 'TJW-NT-001', confidence: 0.99, audioTimeRange: { startMs: 700, endMs: 740 } },
+    { ruleId: 'TJW-NT-002', confidence: 0.99, audioTimeRange: { startMs: 750, endMs: 890 } }
+  ], { surah: 1, ayah: 2 }, 1000);
+  assertEqual(result.candidates.length, 1);
+  assertEqual(result.candidates[0].candidateStatus, 'review_candidate');
+  assertEqual(result.candidates[0].assessmentStatus, 'uncertain');
+  assertEqual(result.candidates[0].ruleValidationStatus, 'unverified');
+  assertEqual(result.candidates[0].wordIndex, 2);
+  assert(result.candidates[0].explanation.bn.includes('নিশ্চিত ভুল বলছে না'));
+  assertEqual(result.rejected.length, 5);
+  assert(result.rejected.some(r => r.reason === 'below_local_threshold'));
+  assert(result.rejected.some(r => r.reason === 'no_active_rule_calibration'));
+  assert(result.rejected.some(r => r.reason === 'rule_not_supported'));
+  assert(result.rejected.some(r => r.reason === 'unknown_rule_id'));
+  assert(result.rejected.some(r => r.reason === 'invalid_audio_range'));
+});
+
+test('local model inference receives features, not a remote endpoint or retained raw audio', async () => {
+  const engine = buildEngine();
+  const local = engine.getModule('local-recitation-engine').api;
+  let sawFeatures = false;
+  local.attachLocalModel(localTestModel((input) => {
+    sawFeatures = input.features.schemaVersion === localRecitationModule.FEATURE_SCHEMA &&
+      input.features.frames.length > 0;
+    return { candidates: [
+      { ruleId: 'TJW-NT-001', confidence: 0.96, wordIndex: 1, audioTimeRange: { startMs: 20, endMs: 180 } }
+    ] };
+  }));
+  const samples = new Float32Array(3200);
+  for (let i = 0; i < samples.length; i++) samples[i] = 0.2 * Math.sin(2 * Math.PI * 330 * i / 16000);
+  const result = await local.analyze({ pcm: samples, sampleRate: 16000, target: { surah: 1, ayah: 2 } });
+  assertEqual(sawFeatures, true);
+  assertEqual(result.available, true);
+  assertEqual(result.candidates.length, 1);
+  assertEqual(result.candidates[0].assessmentStatus, 'uncertain');
+  assertEqual(result.audioSummary.durationMs, 200);
+  assertEqual(Object.prototype.hasOwnProperty.call(result, 'pcm'), false);
+  assertEqual(Object.prototype.hasOwnProperty.call(result, 'features'), false);
+});
+
+test('attached local calibration is snapshotted and cannot be lowered by later source mutation', () => {
+  const engine = buildEngine();
+  const local = engine.getModule('local-recitation-engine').api;
+  const model = localTestModel();
+  local.attachLocalModel(model);
+  model.calibration.rules['TJW-NT-001'].threshold = 0;
+  const result = local.selectCandidates([
+    { ruleId: 'TJW-NT-001', confidence: 0.7, audioTimeRange: { startMs: 100, endMs: 240 } }
+  ], { surah: 1, ayah: 2 }, 1000);
+  assertEqual(result.candidates.length, 0);
+  assertEqual(result.rejected[0].reason, 'below_local_threshold');
+});
+
+test('a validated local threshold requires a reviewer and held-out evaluation details', () => {
+  const engine = buildEngine();
+  const local = engine.getModule('local-recitation-engine').api;
+  const model = localTestModel(null, {
+    rules: {
+      'TJW-NT-001': { status: 'validated', threshold: 0.9 }
+    }
   });
-  assertEqual(ok.registered, true);
-  assertThrows(() => ai.setActiveProvider('unknown-provider'), 'unknown_provider');
-  assertEqual(ai.setActiveProvider('ok').active, 'ok');
-  assertEqual(ai.isModelAvailable(), false, 'activating a stub provider must not imply a model');
-});
-
-test('the Quran Lab research record marks untested items as not_tested, not as passes', () => {
-  const engine = buildEngine();
-  const ev = engine.getModule('ai-adapter').api.getQuranLabEvaluation();
-  const android = ev.checked.find(c => c.question.includes('Android WebView'));
-  assertEqual(android.answer, 'not_tested');
-  const falseRates = ev.checked.find(c => c.question.includes('False positive'));
-  assertEqual(falseRates.answer, 'not_measured_by_us');
-  assertEqual(ev.adoptionDecision.status, 'not_integrated');
+  assertThrows(() => local.attachLocalModel(model), 'invalid_local_model');
+  model.calibration.rules['TJW-NT-001'] = {
+    status: 'validated', threshold: 0.9, reviewer: 'Qualified teacher',
+    evaluationDataset: 'heldout-v1', falseAlarmRate: 0.02, sampleCount: 500
+  };
+  assertEqual(local.attachLocalModel(model).attached, true);
 });
 
 /* ================================================================== *
- * 15. Feedback engine
+ * 15. One-ayah experimental DTW template model
+ * ================================================================== */
+
+group('One-ayah template model');
+
+function syntheticAyahFeatures(kind, noise) {
+  const frames = [];
+  const frameCount = 24;
+  const dimensions = 13;
+  noise = noise || 0;
+  for (let i = 0; i < frameCount; i++) {
+    const mfcc = [];
+    const t = i / (frameCount - 1);
+    for (let d = 0; d < dimensions; d++) {
+      const value = kind === 'error'
+        ? Math.cos(2 * Math.PI * t * (1 + (d % 4)) * 1.3 + d * 0.21)
+        : kind === 'other-error'
+          ? Math.sin(2 * Math.PI * t * (1 + (d % 5)) * 1.15 + d * 0.31)
+          : Math.sin(2 * Math.PI * t * (1 + (d % 3)) * 0.7 + d * 0.13);
+      mfcc.push(value + noise * Math.sin((i + 1) * (d + 2)));
+    }
+    frames.push({ mfcc });
+  }
+  return { schemaVersion: oneAyahTemplateModule.FEATURE_SCHEMA, durationMs: 1000, frames };
+}
+
+function ayahTemplateExample(kind, speakerId, noise, options) {
+  options = options || {};
+  const label = options.label || (kind === 'error' ? 'error' : 'correct');
+  return {
+    target: options.target || { surah: 1, ayah: 2, reading: "Hafs 'an Asim" },
+    speakerId,
+    label,
+    ruleId: label === 'error' ? (options.ruleId || 'TJW-MD-001') : undefined,
+    teacherReviewed: options.teacherReviewed === undefined ? true : options.teacherReviewed,
+    features: syntheticAyahFeatures(kind, noise)
+  };
+}
+
+function fitOneAyahTemplate(model) {
+  return model.fit([
+    ayahTemplateExample('correct', 'train-correct-a', 0.01),
+    ayahTemplateExample('correct', 'train-correct-b', 0.02),
+    ayahTemplateExample('error', 'train-error-a', 0.01),
+    ayahTemplateExample('error', 'train-error-b', 0.02)
+  ], [
+    ayahTemplateExample('correct', 'cal-correct-a', 0.01),
+    ayahTemplateExample('correct', 'cal-correct-b', 0.02),
+    ayahTemplateExample('error', 'cal-error-a', 0.01),
+    ayahTemplateExample('error', 'cal-error-b', 0.02)
+  ]);
+}
+
+test('the prototype is scoped to Al-Fatihah 1:2 and refuses untrained inference', () => {
+  const model = oneAyahTemplateModule.createModel();
+  const status = model.getStatus();
+  assertEqual(status.target.surah, 1);
+  assertEqual(status.target.ayah, 2);
+  assertEqual(status.trained, false);
+  assertEqual(model.predict(syntheticAyahFeatures('correct'), { surah: 1, ayah: 2 }).available, false);
+});
+
+test('one-reader audio comparison can flag only acoustic deviation from known-correct references', () => {
+  const references = [
+    syntheticAyahFeatures('correct', 0.01),
+    syntheticAyahFeatures('correct', 0.02)
+  ];
+  const target = { surah: 1, ayah: 2, reading: "Hafs 'an Asim" };
+  const similar = oneAyahTemplateModule.compareWithReferences(
+    references, syntheticAyahFeatures('correct', 0.015), target
+  );
+  assertEqual(similar.available, true);
+  assertEqual(similar.deviationStatus, 'within_reference_variation');
+  assertEqual(similar.scoreType, 'dtw_distance_not_probability');
+  assert(similar.note.includes('not proof of a tajweed error'));
+
+  const different = oneAyahTemplateModule.compareWithReferences(
+    references, syntheticAyahFeatures('error', 0.015), target
+  );
+  assertEqual(different.deviationStatus, 'possible_deviation');
+  assertEqual(different.coverage, 'whole_ayah');
+  const oneReference = oneAyahTemplateModule.compareWithReferences(
+    [references[0]], syntheticAyahFeatures('error', 0.015), target
+  );
+  assertEqual(oneReference.deviationStatus, 'not_calibrated');
+  assertEqual(oneReference.maxReferenceDistance, null);
+});
+
+test('training data must declare the target riwayah and the model enforces its MFCC feature shape', () => {
+  const model = oneAyahTemplateModule.createModel();
+  const wrongReading = [
+    ayahTemplateExample('correct', 'train-correct-a', 0.01),
+    ayahTemplateExample('correct', 'train-correct-b', 0.02),
+    ayahTemplateExample('error', 'train-error-a', 0.01),
+    ayahTemplateExample('error', 'train-error-b', 0.02)
+  ];
+  wrongReading[0].target.reading = 'Warsh \'an Nafi';
+  assertThrows(() => model.fit(wrongReading), 'wrong_reading');
+
+  fitOneAyahTemplate(model);
+  const wrongTarget = model.predict(syntheticAyahFeatures('error'), {
+    surah: 1, ayah: 2, reading: 'Warsh \'an Nafi'
+  });
+  assertEqual(wrongTarget.available, false);
+  const incompatibleFeatures = syntheticAyahFeatures('error');
+  incompatibleFeatures.frames[0].mfcc.pop();
+  const badFeatures = model.predict(incompatibleFeatures, { surah: 1, ayah: 2 });
+  assertEqual(badFeatures.available, false);
+  assertEqual(badFeatures.code, 'invalid_features');
+});
+
+test('the DTW model learns a rule-specific experimental threshold from separate reader splits', () => {
+  const model = oneAyahTemplateModule.createModel();
+  const fit = fitOneAyahTemplate(model);
+  assertEqual(fit.trained, true);
+  assertEqual(fit.trainingExampleCount, 4);
+  assertEqual(fit.trainingSpeakerCount, 4);
+  assertEqual(fit.ruleCalibration['TJW-MD-001'].status, 'experimental');
+  assert(fit.ruleCalibration['TJW-MD-001'].threshold > 0 && fit.ruleCalibration['TJW-MD-001'].threshold < 1);
+
+  const correct = model.predict(syntheticAyahFeatures('correct', 0.015), { surah: 1, ayah: 2 });
+  const error = model.predict(syntheticAyahFeatures('error', 0.015), { surah: 1, ayah: 2 });
+  assertEqual(correct.available, true);
+  assertEqual(correct.candidates.length, 0);
+  assertEqual(error.candidates.length, 1);
+  assertEqual(error.candidates[0].ruleId, 'TJW-MD-001');
+  assertEqual(error.candidates[0].scoreType, 'dtw_distance_margin_not_probability');
+  assertEqual(error.candidates[0].coverage, 'whole_ayah');
+  assert(error.note.includes('not a confirmed tajweed verdict'));
+});
+
+test('held-out examples of another labelled error type are negatives for each rule', () => {
+  const model = oneAyahTemplateModule.createModel();
+  model.fit([
+    ayahTemplateExample('correct', 'train-correct-a', 0.01),
+    ayahTemplateExample('correct', 'train-correct-b', 0.02),
+    ayahTemplateExample('error', 'train-md-a', 0.01, { ruleId: 'TJW-MD-001' }),
+    ayahTemplateExample('error', 'train-md-b', 0.02, { ruleId: 'TJW-MD-001' }),
+    ayahTemplateExample('other-error', 'train-gh-a', 0.01, { label: 'error', ruleId: 'TJW-MD-002' }),
+    ayahTemplateExample('other-error', 'train-gh-b', 0.02, { label: 'error', ruleId: 'TJW-MD-002' })
+  ], [
+    ayahTemplateExample('correct', 'cal-correct-a', 0.01),
+    ayahTemplateExample('correct', 'cal-correct-b', 0.02),
+    ayahTemplateExample('error', 'cal-md-a', 0.01, { ruleId: 'TJW-MD-001' }),
+    ayahTemplateExample('error', 'cal-md-b', 0.02, { ruleId: 'TJW-MD-001' }),
+    ayahTemplateExample('other-error', 'cal-gh-a', 0.01, { label: 'error', ruleId: 'TJW-MD-002' }),
+    ayahTemplateExample('other-error', 'cal-gh-b', 0.02, { label: 'error', ruleId: 'TJW-MD-002' })
+  ]);
+  const prediction = model.predict(syntheticAyahFeatures('other-error', 0.015), { surah: 1, ayah: 2 });
+  assertEqual(prediction.candidates.length, 1);
+  assertEqual(prediction.candidates[0].ruleId, 'TJW-MD-002');
+  assertEqual(prediction.candidates.some(candidate => candidate.ruleId === 'TJW-MD-001'), false);
+});
+
+test('the one-ayah model refuses speaker leakage and unreviewed training labels', () => {
+  const model = oneAyahTemplateModule.createModel();
+  const training = [
+    ayahTemplateExample('correct', 'train-correct-a', 0.01),
+    ayahTemplateExample('correct', 'train-correct-b', 0.02),
+    ayahTemplateExample('error', 'train-error-a', 0.01),
+    ayahTemplateExample('error', 'train-error-b', 0.02)
+  ];
+  assertThrows(() => model.fit(training, [
+    ayahTemplateExample('correct', 'train-correct-a', 0.01),
+    ayahTemplateExample('error', 'cal-error', 0.01)
+  ]), 'speaker_leakage');
+  assertThrows(() => model.fit([
+    ayahTemplateExample('correct', 'reader-a', 0.01, { teacherReviewed: false }),
+    ayahTemplateExample('error', 'reader-b', 0.01)
+  ]), 'unreviewed_example');
+});
+
+test('one-ayah prototype can attach to the local engine but remains an uncertain whole-ayah candidate', () => {
+  const model = oneAyahTemplateModule.createModel();
+  fitOneAyahTemplate(model);
+  const engine = buildEngine();
+  const local = engine.getModule('local-recitation-engine').api;
+  const attachedModel = model.asLocalModel();
+  local.attachLocalModel(attachedModel);
+  const prediction = model.predict(syntheticAyahFeatures('error', 0.015), { surah: 1, ayah: 2 });
+  const selected = local.selectCandidates(prediction.candidates, { surah: 1, ayah: 2 }, 1000);
+  assertEqual(selected.candidates.length, 1);
+  assertEqual(selected.candidates[0].candidateStatus, 'review_candidate');
+  assertEqual(selected.candidates[0].assessmentStatus, 'uncertain');
+  assertEqual(selected.candidates[0].coverage, 'whole_ayah');
+  assertEqual(selected.candidates[0].ruleId, 'TJW-MD-001');
+  assertEqual(selected.candidates[0].scoreType, 'dtw_distance_margin_not_probability');
+
+  model.reset();
+  const staleInference = attachedModel.infer({
+    target: { surah: 1, ayah: 2 },
+    features: syntheticAyahFeatures('error', 0.015)
+  });
+  assertEqual(staleInference.unavailable, true);
+  assertEqual(staleInference.candidates.length, 0);
+});
+
+test('an uncalibrated or unseparable one-ayah rule never emits candidates', () => {
+  const uncalibrated = oneAyahTemplateModule.createModel();
+  uncalibrated.fit([
+    ayahTemplateExample('correct', 'train-correct-a', 0.01),
+    ayahTemplateExample('correct', 'train-correct-b', 0.02),
+    ayahTemplateExample('error', 'train-error-a', 0.01),
+    ayahTemplateExample('error', 'train-error-b', 0.02)
+  ]);
+  assertEqual(uncalibrated.getStatus().inferenceAvailable, false);
+  assertEqual(uncalibrated.predict(syntheticAyahFeatures('error'), { surah: 1, ayah: 2 }).available, false);
+  assertEqual(uncalibrated.predict(syntheticAyahFeatures('error'), { surah: 1, ayah: 2 }).candidates.length, 0);
+  assertThrows(() => oneAyahTemplateModule.createModel().asLocalModel(), 'model_not_trained');
+  assertThrows(() => uncalibrated.asLocalModel(), 'uncalibrated_model');
+
+  const overlap = oneAyahTemplateModule.createModel();
+  overlap.fit([
+    ayahTemplateExample('correct', 'train-correct-a', 0),
+    ayahTemplateExample('correct', 'train-correct-b', 0),
+    ayahTemplateExample('correct', 'train-error-a', 0, { label: 'error', ruleId: 'TJW-MD-001' }),
+    ayahTemplateExample('correct', 'train-error-b', 0, { label: 'error', ruleId: 'TJW-MD-001' })
+  ], [
+    ayahTemplateExample('correct', 'cal-correct-a', 0),
+    ayahTemplateExample('correct', 'cal-correct-b', 0),
+    ayahTemplateExample('correct', 'cal-error-a', 0, { label: 'error', ruleId: 'TJW-MD-001' }),
+    ayahTemplateExample('correct', 'cal-error-b', 0, { label: 'error', ruleId: 'TJW-MD-001' })
+  ]);
+  assertEqual(overlap.getStatus().ruleCalibration['TJW-MD-001'].status, 'unseparable');
+  assertEqual(overlap.predict(syntheticAyahFeatures('correct'), { surah: 1, ayah: 2 }).candidates.length, 0);
+});
+
+/* ================================================================== *
+ * 16. Feedback engine
  * ================================================================== */
 
 group('Feedback engine');
@@ -1024,7 +1371,7 @@ test('feedback lists rules that were not assessed instead of implying they passe
 });
 
 /* ================================================================== *
- * 16. Timing engine
+ * 17. Timing engine
  * ================================================================== */
 
 group('Timing engine');
@@ -1055,7 +1402,7 @@ test('speech rate description is explicitly not a judgement', () => {
 });
 
 /* ================================================================== *
- * 17. Data file integrity
+ * 18. Data file integrity
  * ================================================================== */
 
 group('Data integrity');
@@ -1106,7 +1453,7 @@ test('no mojibake: no rule text contains replacement characters', () => {
 });
 
 /* ================================================================== *
- * 18. Full end-to-end flow
+ * 19. Full end-to-end flow
  * ================================================================== */
 
 group('End-to-end');
@@ -1156,8 +1503,7 @@ test('a realistic session produces a coherent report and feedback', () => {
  * ================================================================== */
 
 (async function run() {
-  // Await the one async test's promise by draining the microtask queue.
-  await new Promise((r) => setTimeout(r, 10));
+  await Promise.all(pendingTests);
 
   const byGroup = {};
   results.forEach((r) => {
@@ -1167,7 +1513,7 @@ test('a realistic session produces a coherent report and feedback', () => {
   });
 
   console.log('');
-  console.log('SALAMOT TAJWEED ENGINE — Phase 1 test suite');
+  console.log('SALAMOT TAJWEED ENGINE — core + local-engine test suite');
   console.log('='.repeat(66));
   Object.keys(byGroup).forEach((g) => {
     const stats = byGroup[g];

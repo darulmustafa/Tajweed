@@ -120,30 +120,48 @@ Capabilities: `rule_catalog`, `rule_resolution`, `rule_status`.
 
 ---
 
-## 4. `ai-adapter`
+## 4. `local-recitation-engine`
 
 ```js
-createModule(core) → module
+createModule(core, { rules }) → module     // requires: ['tajweed-rules']
 ```
+
+No provider registry or remote fallback exists. A local model must declare
+`schemaVersion: 'ste-local-model/v1'`, `origin: 'project'`, `execution: 'in_process'`,
+`networkAccess: false`, and implement `infer(input)`.
 
 | API | Signature | Notes |
 | --- | --- | --- |
-| `isModelAvailable()` | `→ boolean` | **`false`** in Phase 1. |
-| `getStatus()` | `→ {modelIntegrated:false, providerActive, headline, consequence, evaluation}` | `consequence` explains that AI findings must stay `uncertain`. |
-| `getQuranLabEvaluation()` | `→ {providerId, checked[], licenceObligations[], adoptionDecision}` | The 12-point research record, with `not_tested` / `not_measured_by_us` preserved. |
-| `registerProvider(p)` | `(object) → {providerId, registered, missing[]}` | Throws if `providerId` or a required method is missing. |
-| `listProviders()` | `→ string[]` | |
-| `setActiveProvider(id\|null)` | `→ {active}` | **Throws `unknown_provider`** for an unregistered id. |
-| `getActiveProvider()` | `→ string \| null` | |
-| `attachCalibrationToRules(rulesModule, cal)` | `→ {attached}` | Convenience; throws if the rules module is missing. |
-| `analyze()` | `→ {available:false, reason}` | **Always refuses.** |
+| `getCapabilities()` | `→ {localFeatureExtraction, localInference, candidateSelection, externalNetworkAccess:false, score:false}` | Inference is false until a project-owned model is attached. |
+| `getStatus()` | `→ {engine, execution, externalNetworkAccess:false, modelLoaded, analysisAvailable, model, note}` | Does not imply audio analysis when no model is loaded. |
+| `attachLocalModel(model)` | `(localModel) → {attached, modelId, version}` | Rejects remote, third-party and network-enabled manifests. A validated threshold requires reviewer/evaluation metadata. |
+| `detachLocalModel()` | `→ {detached}` | Removes the in-memory model reference. |
+| `extractFeatures(pcm, sampleRate, options?)` | `→ ste-audio-features/v1` | Local MFCC, RMS/dBFS, zero-crossing and clip/silence features. Preprocessing only; not tajweed detection. |
+| `selectCandidates(proposals, target, durationMs)` | `→ {candidates[], rejected[]}` | Requires a known supported rule, calibrated threshold, confidence meeting it, and a localized audio span. Output stays `review_candidate` / `uncertain`. |
+| `analyze({pcm, sampleRate, target})` | `→ Promise<{available, candidates[], reason?}>` | Uses only the attached in-process model. With no model it returns unavailable and performs no inference. Raw PCM is not returned or persisted. |
 
-### Provider contract
+Capabilities: `local_audio_features`, `project_owned_inference`, `candidate_selection`.
 
-Required methods: `getCapabilities()`, `getModelInfo()`.
-Optional: `isReady() → boolean` (used by `isModelAvailable()`).
+Module error codes: `invalid_local_model`, `remote_model_refused`, `invalid_audio`,
+`invalid_sample_rate`, `invalid_feature_options`, `audio_too_long`.
 
-Capabilities: `provider_registry`, `capability_probe`.
+### `one-ayah-template-model.js` helper (not a registered core module)
+
+This project-owned experimental DTW helper is fixed to **Al-Fatihah 1:2, Hafs 'an Asim**.
+It compares whole-ayah MFCC sequences from teacher-labelled correct and rule-specific error
+examples. It is code-only and starts untrained.
+
+| API | Signature | Notes |
+| --- | --- | --- |
+| `createModel()` | `→ model` | Creates an empty in-memory rule-template model. |
+| `compareWithReferences(references[], testFeatures, target)` | `→ {available, deviationStatus, nearestReferenceDistance, maxReferenceDistance?}` | One-reader demo. Uses at least two known-correct references to estimate that reader's acoustic variation. It reports deviations only, never rule-level mistakes. |
+| `model.fit(trainingExamples, calibrationExamples?)` | `→ {trained, target, ruleCalibration, warnings}` | Training needs at least two reviewed examples from distinct speakers for the correct class and for each error rule. Samples require `target.reading: "Hafs 'an Asim"`, pseudonymous `speakerId`, label, `teacherReviewed: true`, and local 13-coefficient features. Calibration speakers must be disjoint from training; each rule needs two negative and two rule-error examples from at least two speakers per class. |
+| `model.predict(features, target)` | `→ {available, candidates[], uncalibratedRules[]}` | Emits only separable experimental-threshold candidates; each spans the entire ayah. `confidence` is a normalized DTW margin, not a probability. Not a word/letter diagnosis. |
+| `model.asLocalModel()` | `→ project-owned local model contract` | Requires a trained model with at least one independently calibrated, separable rule; pass the result to `local-recitation-engine.attachLocalModel()`. Refitting/resetting invalidates the attached inference snapshot. |
+| `model.getStatus()` / `model.reset()` | `→ status` / `→ {reset:true}` | Templates stay in memory; no model file is bundled. The one-reader UI separately handles transient, local audio. |
+
+Synthetic feature tests validate the classifier plumbing only. They do not measure speech
+recognition or tajweed correctness.
 
 ---
 
@@ -256,7 +274,7 @@ order, `.code`, subclass of the former).
 | `invalid_session`, `session_already_active`, `no_active_session` | session lifecycle |
 | `invalid_surah`, `invalid_ayah`, `invalid_ayah_range` | Quran targeting |
 | `invalid_observation` | any field-level failure (see `.details.errors[]`) |
-| `unknown_provider` (AI adapter), `lease_busy` / `lease_mismatch` / `no_lease` / `unsupported` / `permission_denied` (audio) | module-specific |
+| `invalid_local_model` / `remote_model_refused` (local engine), `lease_busy` / `lease_mismatch` / `no_lease` / `unsupported` / `permission_denied` (audio) | module-specific |
 
 ### Downgrade reasons
 

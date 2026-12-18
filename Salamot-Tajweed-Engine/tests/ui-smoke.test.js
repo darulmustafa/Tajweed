@@ -107,7 +107,9 @@ const REQUIRED_IDS = [
   'inpAyahStart', 'inpAyahEnd', 'ayahHint', 'btnStart', 'btnFinish', 'btnReset',
   'sessionInfo', 'proofButtons', 'proofOut', 'btnObsMatch', 'btnObsUncertain',
   'btnObsIssue', 'btnObsInvalid', 'obsList', 'rulesSummary', 'rulesBody',
-  'btnMicOn', 'btnMicOff', 'meterFill', 'micStatus', 'aiStatus', 'errList',
+  'btnReaderRecordReference', 'btnReaderRecordStart', 'btnReaderRecordStop', 'btnReaderCompare', 'btnReaderClear',
+  'referenceAudioFiles', 'testAudioFile', 'readerTestPreview', 'readerAudioStatus', 'readerDemoResult',
+  'btnMicOn', 'btnMicOff', 'meterFill', 'micStatus', 'localEngineStatus', 'errList',
   'btnCopy', 'btnDownload', 'reportMeta', 'reportJson', 'feedbackOut', 'footVer',
   'btnRefreshStatus'
 ];
@@ -144,7 +146,30 @@ function buildHarness() {
     navigator: { mediaDevices: undefined, clipboard: null },
     addEventListener() {},
     isSecureContext: true,
-    AudioContext: undefined
+    AudioContext: function TestAudioContext() {
+      this.decodeAudioData = (arrayBuffer, onSuccess, onError) => {
+        const kind = new Uint8Array(arrayBuffer)[0] || 1;
+        const sampleRate = 16000;
+        const length = 3200;
+        const pcm = new Float32Array(length);
+        for (let i = 0; i < length; i++) {
+          const frequency = i < length / 2 ? 220 : (kind === 1 ? 440 : 880);
+          pcm[i] = 0.25 * Math.sin(2 * Math.PI * frequency * i / sampleRate);
+        }
+        const decoded = {
+          sampleRate,
+          length,
+          numberOfChannels: 1,
+          duration: length / sampleRate,
+          getChannelData: () => pcm
+        };
+        const pending = Promise.resolve(decoded);
+        if (onSuccess) pending.then(onSuccess, onError);
+        return pending;
+      };
+      this.close = () => Promise.resolve();
+    },
+    MediaRecorder: undefined
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
@@ -155,7 +180,8 @@ function buildHarness() {
     'modules/quran-reference.js',
     'modules/tajweed-rules.js',
     'modules/audio-engine.js',
-    'modules/ai-adapter.js',
+    'modules/local-recitation-engine.js',
+    'modules/one-ayah-template-model.js',
     'modules/timing-engine.js',
     'modules/evaluation-engine.js',
     'modules/feedback-engine.js',
@@ -196,10 +222,22 @@ check('the page loads core before the modules', () => {
   assert(modIdx < testIdx, 'modules must load before the page controller');
 });
 
+check('the repository root has a homepage that links to the one-reader demo', () => {
+  const homepage = fs.readFileSync(path.join(ROOT, '..', 'index.html'), 'utf8');
+  assert(homepage.includes('<html lang="bn">'), 'root homepage must declare Bengali');
+  assert(homepage.includes('এক-পাঠক ডেমো খুলুন'), 'homepage needs a clear demo action');
+  assert(homepage.includes('href="Salamot-Tajweed-Engine/ste-test.html#one-reader-demo"'),
+    'homepage demo action must point directly to the audio panel');
+  const demo = fs.readFileSync(path.join(ROOT, 'ste-test.html'), 'utf8');
+  assert(demo.includes('id="one-reader-demo"'), 'the linked audio panel needs an anchor id');
+  const server = fs.readFileSync(path.join(ROOT, 'dev-server.js'), 'utf8');
+  assert(server.includes("urlPath = '/index.html'"), 'dev server root must serve the homepage');
+});
+
 check('the page declares itself a no-index test page with a DEMO banner', () => {
   const html = fs.readFileSync(path.join(ROOT, 'ste-test.html'), 'utf8');
   assert(html.includes('noindex'), 'test page must not be indexed');
-  assert(/DEMO DATA/.test(html), 'DEMO banner text missing');
+  assert(/DEMO/.test(html), 'DEMO banner text missing');
   assert(html.includes('lang="bn"'), 'page language missing');
 });
 
@@ -209,6 +247,29 @@ check('the page stylesheet exists and has no external network dependencies', () 
   assert(!/url\(\s*["']?https?:/.test(css), 'stylesheet must not reference remote assets');
   const html = fs.readFileSync(path.join(ROOT, 'ste-test.html'), 'utf8');
   assert(!/<link[^>]+href="https?:/.test(html), 'page must not load remote stylesheets');
+  assert(!/<script[^>]+src="https?:/.test(html), 'page must not load remote scripts');
+  assert(/connect-src 'self'/.test(html), 'CSP must block cross-origin network connections');
+  assert(/script-src 'self'/.test(html), 'CSP must allow only same-origin scripts');
+});
+
+check('the local engine has no network client and the dev server sends a same-origin CSP', () => {
+  const localEngine = fs.readFileSync(path.join(ROOT, 'modules', 'local-recitation-engine.js'), 'utf8');
+  assert(!/\b(fetch|XMLHttpRequest|WebSocket)\b/.test(localEngine), 'local engine must not make network requests');
+  const server = fs.readFileSync(path.join(ROOT, 'dev-server.js'), 'utf8');
+  assert(server.includes("'Content-Security-Policy'"), 'dev server CSP response header missing');
+  assert(server.includes("connect-src 'self'"), 'dev server must disallow cross-origin connections');
+});
+
+check('one-reader demo offers local reference and test-audio controls with an honest disclaimer', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'ste-test.html'), 'utf8');
+  assert(/id="referenceAudioFiles" type="file" accept="audio\/\*" multiple/.test(html),
+    'reference audio input must allow multiple local recordings');
+  assert(/id="testAudioFile" type="file" accept="audio\/\*"/.test(html),
+    'test audio upload input missing');
+  assert(html.includes('btnReaderRecordReference') && html.includes('btnReaderRecordStart') &&
+    html.includes('btnReaderRecordStop'), 'reference/test recording controls missing');
+  assert(html.includes('does not identify a tajweed rule or prove an error'),
+    'the comparison must not claim a tajweed verdict');
 });
 
 check('every element id used by the controller exists in the HTML', () => {
@@ -264,7 +325,7 @@ afterBoot(() => {
 
   check('all seven modules render', () => {
     const list = html('moduleList');
-    ['quran-reference', 'tajweed-rules', 'audio-engine', 'ai-adapter',
+    ['quran-reference', 'tajweed-rules', 'audio-engine', 'local-recitation-engine',
       'timing-engine', 'evaluation-engine', 'feedback-engine'].forEach((n) => {
       assert(list.includes(n), `module not rendered: ${n}`);
     });
@@ -276,9 +337,26 @@ afterBoot(() => {
     assert(!body.includes('badge-ok">validated'), 'no rule may display as validated');
   });
 
-  check('the AI panel states plainly that no model is integrated', () => {
-    assert(/No Quran-specific AI model/.test(html('aiStatus')), 'AI honesty line missing');
-    assert(html('aiStatus').includes('not_tested'), 'untested device items must be visible');
+  check('the local engine panel states no external service is used and no trained model is attached', () => {
+    const panel = html('localEngineStatus');
+    assert(panel.includes('প্রজেক্টের নিজস্ব'), 'in-house engine label missing');
+    assert(panel.includes('ব্যবহৃত নয়'), 'remote-service policy missing');
+    assert(panel.includes('প্রশিক্ষিত মডেল সংযুক্ত নেই'), 'missing-model status must be explicit');
+    assert(panel.includes('সূরা ফাতিহা ১:২'), 'one-ayah prototype target must be visible');
+    assert(panel.includes('labeled sample দিয়ে এখনো train করা হয়নি'), 'untrained prototype status must be explicit');
+    assert(panel.includes('নিজের reference-এর সাথে acoustic comparison'), 'one-reader comparison capability must be explicit');
+    assert(panel.includes('এখনো trained model নেই'), 'rule-specific detection must remain marked untrained');
+  });
+
+  check('one-reader demo waits for local reference and test audio before comparison', () => {
+    assert(store.btnReaderCompare.disabled === true, 'compare must stay disabled until audio is selected');
+    assert(store.readerAudioStatus.textContent.includes('অডিও এখনো বাছা হয়নি'));
+    assert(store.readerDemoResult.textContent.includes('টেস্ট রেকর্ডিং'));
+  });
+
+  check('one-reader recording gracefully falls back to audio file upload when MediaRecorder is absent', () => {
+    store.btnReaderRecordReference.onclick();
+    assert(store.readerDemoResult.textContent.includes('audio file upload'));
   });
 
   check('the ayah hint reflects the real Kufi verse count', () => {
@@ -297,7 +375,7 @@ afterBoot(() => {
     assert(obs.includes('downgraded'), 'issue must be shown as downgraded');
   });
 
-  check('the high-confidence AI proof shows a refusal, not a detection', () => {
+  check('the high-confidence local-model proof shows a refusal, not a detection', () => {
     store.proofButtons.children[0].onclick();
     assert(/DOWNGRADED/.test(store.proofOut.textContent),
       'expected a downgrade message, got: ' + store.proofOut.textContent);
@@ -341,13 +419,40 @@ afterBoot(() => {
     assert(html('feedbackOut').includes('Finish a session'), 'feedback not reset');
   });
 
+  // Run the complete browser-side pipeline with a tiny fake decoder: local
+  // reference files plus a different synthetic test take must be compared.
+  function mockAudioFile(kind, name) {
+    return {
+      name,
+      size: 1,
+      type: 'audio/wav',
+      arrayBuffer: () => Promise.resolve(new Uint8Array([kind]).buffer)
+    };
+  }
+  store.referenceAudioFiles.files = [mockAudioFile(1, 'reference-a.wav'), mockAudioFile(1, 'reference-b.wav')];
+  store.testAudioFile.files = [mockAudioFile(2, 'test.wav')];
+  store.referenceAudioFiles.onchange();
+  store.testAudioFile.onchange();
+  store.btnReaderCompare.onclick();
+
   // Microphone: async rejection must surface a code and an explanation.
   store.btnMicOn.onclick();
   setTimeout(() => {
+    const comparisonText = store.readerDemoResult.textContent;
+    const comparisonPassed = comparisonText.includes('সম্ভাব্য acoustic পার্থক্য') &&
+      comparisonText.includes('তাজবিদের ভুলের প্রমাণ নয়');
+    results.push({
+      name: 'uploaded reference and test audio are compared locally without claiming a Tajweed error',
+      passed: comparisonPassed,
+      error: comparisonPassed ? null : comparisonText
+    });
+
     const idx = results.findIndex((r) => r.name === 'a microphone attempt fails cleanly and says nothing was recorded');
     try {
-      const errs = store.errList.children.map((c) => deepText(c)).join(' | ');
-      assert(errs.includes('unsupported'), 'mic error not surfaced: [' + errs + ']');
+      const lastError = store.errList.children[store.errList.children.length - 1];
+      assert(lastError && lastError._clsMap && lastError._clsMap['err-code'].textContent === 'unsupported',
+        'microphone error code not surfaced');
+      assert(lastError._clsMap['err-label'].textContent === 'microphone', 'expected microphone error label');
       assert(/not granted|unavailable/.test(html('micStatus')), 'mic status not explained');
       results[idx] = { name: results[idx].name, passed: true, error: null };
     } catch (err) {

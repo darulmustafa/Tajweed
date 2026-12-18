@@ -63,18 +63,16 @@
       }
     }
 
-    /** Model calibration, when an AI model is attached. Never hard-coded. */
+    /** Project-owned local-model calibration, when one is attached. Never hard-coded. */
     var modelCalibration = null;
 
     /**
      * Resolve the status a `runtime_determined` rule actually has, using the
-     * loaded model's calibration.
+     * attached project-owned model's calibration.
      *
-     * The lookup is by the *capability* the rule depends on, taken from the
-     * rule's own `supported_ai_features` — STE never hard-codes a mapping from a
-     * rule id to a model head, because the model's statuses change between
-     * builds. With no calibration attached the rule stays `unverified`; that is
-     * the safe answer, not an unknown one.
+     * The lookup is by the capability the rule depends on, taken from its
+     * feature list. With no local calibration attached the rule stays
+     * `unverified`; that is the safe answer, not an unknown one.
      */
     function effectiveStatus(rule) {
       if (!rule) return null;

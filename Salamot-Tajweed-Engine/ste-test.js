@@ -1,8 +1,8 @@
 /*!
  * STE Phase 1 test console.
  *
- * Everything here is DEMO data. This file never claims to analyse audio and
- * never presents a score, because no model and no scoring method exist yet.
+ * The console includes a single-reader, in-browser reference comparison demo.
+ * It reports acoustic deviation only, not a tajweed verdict or numeric accuracy score.
  */
 (function () {
   'use strict';
@@ -22,6 +22,15 @@
   var micLease = null;
   var meterTimer = null;
   var lastReport = null;
+  var readerRecorder = null;
+  var readerLeaseId = null;
+  var readerRecordingRole = null;
+  var readerReferenceBlobs = [];
+  var readerChunks = [];
+  var discardReaderRecording = false;
+  var readerTestBlob = null;
+  var readerPreviewUrl = null;
+  var readerComparisonBusy = false;
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -77,7 +86,7 @@
     $('footVer').textContent = engine.version;
     renderStatus();
     renderModules();
-    renderAI();
+    renderLocalEngine();
     updateSessionButtons();
   }
 
@@ -108,8 +117,11 @@
     guard('audio-engine', function () {
       engine.registerModule(S.audioEngine.createModule(engine));
     });
-    guard('ai-adapter', function () {
-      engine.registerModule(S.aiAdapter.createModule(engine));
+    guard('local-recitation-engine', function () {
+      var rulesMod = engine.getModule('tajweed-rules');
+      engine.registerModule(S.localRecitationEngine.createModule(engine, {
+        rules: rulesMod ? rulesMod.api : null
+      }));
     });
     guard('timing-engine', function () {
       engine.registerModule(S.timingEngine.createModule(engine));
@@ -131,7 +143,7 @@
     if (rulesMod) renderRules(rulesMod.api);
     renderStatus();
     renderModules();
-    renderAI();
+    renderLocalEngine();
   }
 
   /* ---------------- rendering ---------------- */
@@ -180,31 +192,41 @@
     }).join('');
   }
 
-  function renderAI() {
-    var mod = engine.getModule('ai-adapter');
-    var box = $('aiStatus');
+  function renderLocalEngine() {
+    var mod = engine.getModule('local-recitation-engine');
+    var box = $('localEngineStatus');
     if (!mod) {
-      box.innerHTML = '<p class="muted">AI adapter not registered — that is the Phase 1 default.</p>';
+      box.innerHTML = '<p class="muted">Local engine module is not registered.</p>';
       return;
     }
-    var st = mod.api.getStatus();
-    var rows = st.evaluation.checked.map(function (c) {
-      var cls = c.answer === 'yes' || c.answer === 'yes_after_first_run' ? 'ok'
-        : (c.answer === 'not_tested' || c.answer === 'not_measured_by_us' ? 'off' : 'warn');
-      return '<tr><td>' + c.question + '</td>' +
-        '<td><span class="badge badge-' + cls + '">' + c.answer + '</span></td>' +
-        '<td class="small">' + c.detail + '</td></tr>';
-    }).join('');
+    var status = mod.api.getStatus();
+    var capabilities = mod.api.getCapabilities();
+    var model = status.modelLoaded
+      ? status.model.modelId + ' · v' + status.model.version
+      : 'এখনো প্রশিক্ষিত মডেল সংযুক্ত নেই';
+    var oneAyahStatus = S.oneAyahTemplateModel
+      ? S.oneAyahTemplateModel.createModel().getStatus() : null;
+    var oneAyahLabel = oneAyahStatus
+      ? 'সূরা ফাতিহা ১:২ · ' + (oneAyahStatus.trained
+          ? oneAyahStatus.trainingExampleCount + 'টি labeled sample'
+          : 'প্রোটোটাইপ আছে; labeled sample দিয়ে এখনো train করা হয়নি')
+      : 'এক-আয়াতের model file load হয়নি';
     box.innerHTML =
-      '<p class="lead-warn"><strong>' + st.headline + '</strong></p>' +
-      '<p class="small">' + st.consequence + '</p>' +
-      '<details><summary>Quran Lab TajweedFormer V4 — verification record (' +
-        st.evaluation.documentedOn + ')</summary>' +
-        '<div class="tablewrap"><table class="tbl tbl-tight"><tbody>' + rows + '</tbody></table></div>' +
-        '<p class="small muted">Source: <a href="' + st.evaluation.documentationUrl +
-        '" rel="noreferrer noopener" target="_blank">official SDK documentation</a>. ' +
-        'Items marked <em>not_tested</em> have not been run on a device by this project.</p>' +
-      '</details>';
+      '<p class="lead-warn"><strong>' + status.note + '</strong></p>' +
+      '<dl class="kv">' +
+        '<div class="kv-row"><dt>ইঞ্জিন</dt><dd>Salamot — প্রজেক্টের নিজস্ব</dd></div>' +
+        '<div class="kv-row"><dt>চালানোর ধরন</dt><dd>' + status.execution + ' · একই অ্যাপের ভেতরে</dd></div>' +
+        '<div class="kv-row"><dt>বাইরের inference সেবা</dt><dd>' +
+          (status.externalNetworkAccess ? 'ব্যবহৃত' : 'ব্যবহৃত নয়') + '</dd></div>' +
+        '<div class="kv-row"><dt>লোকাল audio features</dt><dd>' +
+          (capabilities.localFeatureExtraction ? 'MFCC, শক্তি ও zero-crossing প্রস্তুত' : 'নেই') + '</dd></div>' +
+        '<div class="kv-row"><dt>নিজস্ব মডেল</dt><dd>' + model + '</dd></div>' +
+        '<div class="kv-row"><dt>এক-আয়াত মডেল</dt><dd>' + oneAyahLabel + '</dd></div>' +
+        '<div class="kv-row"><dt>এক-পাঠকের ডেমো</dt><dd>নিজের reference-এর সাথে acoustic comparison; ভুলের প্রমাণ নয়</dd></div>' +
+        '<div class="kv-row"><dt>নিয়মভিত্তিক ভুল শনাক্তকরণ</dt><dd>' +
+          (status.analysisAvailable ? 'মডেল যুক্ত' : 'এখনো trained model নেই') + '</dd></div>' +
+      '</dl>' +
+      '<p class="small muted">শুধু threshold-পেরোনো অঞ্চল “যাচাই-প্রার্থী” হিসেবে দেখানো হবে; শিক্ষক-যাচাই ও evidence gate ছাড়া একে নিশ্চিত ভুল বলা হবে না।</p>';
   }
 
   function renderRules(api) {
@@ -409,9 +431,343 @@
     if (!added) return;
 
     var verb = added.status === 'possible_issue' ? 'ACCEPTED as an issue' : 'DOWNGRADED to "' + added.status + '"';
-    proofOut('Claim: possible_issue with AI confidence ' + o.aiConfidence + ' → ' + verb +
+    proofOut('Demo claim: possible_issue with local-model confidence ' + o.aiConfidence + ' → ' + verb +
       '. Reasons: ' + (added.evidence.reasons.length ? added.evidence.reasons.join(', ') : 'none needed') + '.');
     renderSession();
+  }
+
+  /* ---------------- one-reader audio comparison demo ---------------- */
+
+  function selectedFiles(id) {
+    var field = $(id);
+    return field && field.files ? Array.prototype.slice.call(field.files) : [];
+  }
+
+  function readerDemoError(code, message) {
+    var err = new Error(message);
+    err.code = code;
+    return err;
+  }
+
+  function setReaderDemoResult(message, state) {
+    var output = $('readerDemoResult');
+    output.textContent = message;
+    output.dataset.state = state || '';
+  }
+
+  function updateReaderDemoControls() {
+    var references = selectedFiles('referenceAudioFiles').length + readerReferenceBlobs.length;
+    var testFiles = selectedFiles('testAudioFile');
+    var hasTest = !!readerTestBlob || testFiles.length > 0;
+    var recording = !!readerRecorder || !!readerLeaseId;
+    $('btnReaderCompare').disabled = readerComparisonBusy || recording || references === 0 || !hasTest;
+    $('btnReaderRecordReference').disabled = recording || readerComparisonBusy || references >= 8;
+    $('btnReaderRecordStart').disabled = recording || readerComparisonBusy;
+    $('btnReaderRecordStop').disabled = !readerRecorder;
+    $('referenceAudioFiles').disabled = recording || readerComparisonBusy;
+    $('testAudioFile').disabled = recording || readerComparisonBusy;
+
+    if (readerRecorder) {
+      $('readerAudioStatus').textContent = readerRecordingRole === 'reference'
+        ? 'সঠিক বলে চিহ্নিত reference take রেকর্ড হচ্ছে—শেষ হলে ব্রাউজার ট্যাবে থাকবে।'
+        : 'টেস্ট তিলাওয়াত রেকর্ড হচ্ছে—শেষ হলে ব্রাউজার ট্যাবে থাকবে।';
+    } else if (references || hasTest) {
+      $('readerAudioStatus').textContent = references + 'টি reference · ' +
+        (hasTest ? 'test audio প্রস্তুত' : 'এখন test audio দিন বা রেকর্ড করুন') +
+        (references === 1 ? ' · ব্যক্তিগত variation calibrate করতে আরেকটি সঠিক reference দরকার' : '');
+    } else {
+      $('readerAudioStatus').textContent = 'অডিও এখনো বাছা হয়নি।';
+    }
+  }
+
+  function readArrayBuffer(file) {
+    if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+    return new Promise(function (resolve, reject) {
+      if (typeof FileReader === 'undefined') {
+        reject(readerDemoError('file_read_unsupported', 'এই ব্রাউজারে অডিও ফাইল পড়া যায়নি।'));
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(readerDemoError('file_read_failed', 'অডিও ফাইল পড়া যায়নি।')); };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function decodeAudioData(context, arrayBuffer) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      function success(value) {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      }
+      function failure(error) {
+        if (settled) return;
+        settled = true;
+        reject(readerDemoError('audio_decode_failed',
+          error && error.message ? error.message : 'এই অডিও format browser-এ decode করা যায়নি।'));
+      }
+      try {
+        var pending = context.decodeAudioData(arrayBuffer.slice(0), success, failure);
+        if (pending && typeof pending.then === 'function') pending.then(success, failure);
+      } catch (err) {
+        failure(err);
+      }
+    });
+  }
+
+  function closeAudioContext(context) {
+    if (!context || typeof context.close !== 'function') return;
+    try {
+      var closed = context.close();
+      if (closed && typeof closed.catch === 'function') closed.catch(function () {});
+    } catch (err) { /* Context is best-effort cleanup after local decoding. */ }
+  }
+
+  function extractFeaturesFromFile(file) {
+    if (!file) return Promise.reject(readerDemoError('missing_audio_file', 'অডিও ফাইল বাছুন।'));
+    if (file.size > 30 * 1024 * 1024) {
+      return Promise.reject(readerDemoError('audio_file_too_large', 'একটি অডিও ফাইল ৩০ MB-এর কম হতে হবে।'));
+    }
+    var Context = window.AudioContext || window.webkitAudioContext;
+    if (typeof Context !== 'function') {
+      return Promise.reject(readerDemoError('audio_decode_unsupported', 'এই browser-এ Web Audio সমর্থিত নয়।'));
+    }
+    if (!S.localRecitationEngine || typeof S.localRecitationEngine.extractFeatures !== 'function') {
+      return Promise.reject(readerDemoError('local_extractor_missing', 'নিজস্ব local audio extractor load হয়নি।'));
+    }
+
+    return readArrayBuffer(file).then(function (arrayBuffer) {
+      var context;
+      try { context = new Context(); }
+      catch (err) { throw readerDemoError('audio_context_failed', err.message); }
+      return decodeAudioData(context, arrayBuffer).then(function (decoded) {
+        try {
+          if (decoded.duration > 120) {
+            throw readerDemoError('audio_too_long', 'একটি আয়াতের অডিও ১২০ সেকেন্ডের কম হতে হবে।');
+          }
+          var channels = Math.max(1, decoded.numberOfChannels || 1);
+          var mono = new Float32Array(decoded.length);
+          for (var channel = 0; channel < channels; channel++) {
+            var channelData = decoded.getChannelData(channel);
+            for (var i = 0; i < mono.length; i++) mono[i] += channelData[i] / channels;
+          }
+          return {
+            features: S.localRecitationEngine.extractFeatures(mono, decoded.sampleRate),
+            durationMs: decoded.duration * 1000
+          };
+        } finally {
+          closeAudioContext(context);
+        }
+      }, function (err) {
+        closeAudioContext(context);
+        throw err;
+      });
+    });
+  }
+
+  function extractReferenceFeaturesSequentially(files, index, features) {
+    if (index >= files.length) return Promise.resolve(features);
+    return extractFeaturesFromFile(files[index]).then(function (decoded) {
+      features.push(decoded.features);
+      return extractReferenceFeaturesSequentially(files, index + 1, features);
+    });
+  }
+
+  function formatDistance(value) {
+    return typeof value === 'number' && isFinite(value) ? value.toFixed(4) : 'n/a';
+  }
+
+  function renderReaderComparison(result) {
+    if (!result || !result.available) {
+      setReaderDemoResult('তুলনা করা যায়নি: ' + (result && result.reason ? result.reason : 'অজানা সমস্যা।'), 'unavailable');
+      return;
+    }
+    var distanceLine = 'নিকটতম reference distance: ' + formatDistance(result.nearestReferenceDistance) +
+      ' · reference: ' + result.referenceCount;
+    if (result.deviationStatus === 'possible_deviation') {
+      setReaderDemoResult('সম্ভাব্য acoustic পার্থক্য: test take-টি আপনার reference-গুলোর observed variation-এর বাইরে। ' +
+        'এটি তাজবিদের ভুলের প্রমাণ নয়। ' + distanceLine + ' · reference range: ' +
+        formatDistance(result.maxReferenceDistance), 'possible_deviation');
+    } else if (result.deviationStatus === 'within_reference_variation') {
+      setReaderDemoResult('এই test take-টি reference-গুলোর observed acoustic variation-এর মধ্যে। ' +
+        'এটি সঠিক তিলাওয়াতের নিশ্চয়তা নয়। ' + distanceLine + ' · reference range: ' +
+        formatDistance(result.maxReferenceDistance), 'within_reference_variation');
+    } else {
+      setReaderDemoResult('দূরত্ব মাপা হয়েছে, কিন্তু একটি reference দিয়ে নিজের স্বাভাবিক variation calibrate করা যায় না। ' +
+        'আরও একটি সঠিক reference যোগ করুন। ' + distanceLine, 'not_calibrated');
+    }
+  }
+
+  function compareReaderAudio() {
+    if (readerComparisonBusy) return;
+    var referenceFiles = selectedFiles('referenceAudioFiles');
+    var referenceSources = referenceFiles.concat(readerReferenceBlobs);
+    var testFiles = selectedFiles('testAudioFile');
+    var testFile = testFiles.length ? testFiles[0] : readerTestBlob;
+    if (referenceSources.length < 1 || !testFile) {
+      setReaderDemoResult('অন্তত একটি reference এবং একটি test recording দিন।', 'unavailable');
+      updateReaderDemoControls();
+      return;
+    }
+    if (referenceSources.length > 8) {
+      setReaderDemoResult('সর্বোচ্চ ৮টি reference audio বাছুন।', 'unavailable');
+      return;
+    }
+
+    readerComparisonBusy = true;
+    updateReaderDemoControls();
+    setReaderDemoResult('অডিও এই browser-এ decode ও তুলনা করা হচ্ছে…', 'working');
+    extractReferenceFeaturesSequentially(referenceSources, 0, []).then(function (references) {
+      return extractFeaturesFromFile(testFile).then(function (test) {
+        var comparison = S.oneAyahTemplateModel.compareWithReferences(
+          references, test.features, { surah: 1, ayah: 2, reading: "Hafs 'an Asim" }
+        );
+        renderReaderComparison(comparison);
+      });
+    }).catch(function (err) {
+      logError('one-reader local audio comparison', err);
+      setReaderDemoResult('অডিও process করা যায়নি: ' + (err.message || String(err)), 'unavailable');
+    }).then(function () {
+      readerComparisonBusy = false;
+      updateReaderDemoControls();
+    });
+  }
+
+  function revokeReaderPreview() {
+    if (readerPreviewUrl) {
+      try { URL.revokeObjectURL(readerPreviewUrl); } catch (err) { /* ignore */ }
+      readerPreviewUrl = null;
+    }
+  }
+
+  function previewReaderBlob(blob) {
+    revokeReaderPreview();
+    if (!blob || typeof URL.createObjectURL !== 'function') return;
+    readerPreviewUrl = URL.createObjectURL(blob);
+    $('readerTestPreview').src = readerPreviewUrl;
+    $('readerTestPreview').hidden = false;
+  }
+
+  function releaseReaderLease() {
+    if (!readerLeaseId) return;
+    var audioModule = engine.getModule('audio-engine');
+    if (audioModule) {
+      try { audioModule.api.releaseLease(readerLeaseId); }
+      catch (err) { logError('release one-reader recording lease', err); }
+    }
+    readerLeaseId = null;
+  }
+
+  function finishReaderRecording() {
+    var recorder = readerRecorder;
+    var role = readerRecordingRole;
+    readerRecorder = null;
+    readerRecordingRole = null;
+    if (readerChunks.length && !discardReaderRecording) {
+      var blob = new Blob(readerChunks, { type: recorder && recorder.mimeType ? recorder.mimeType : 'audio/webm' });
+      if (role === 'reference') {
+        readerReferenceBlobs.push(blob);
+        setReaderDemoResult('Reference take যোগ হয়েছে। সঠিক take আরেকবার রেকর্ড করুন বা test take দিন।', 'ready');
+      } else {
+        readerTestBlob = blob;
+        $('testAudioFile').value = '';
+        previewReaderBlob(readerTestBlob);
+        setReaderDemoResult('টেস্ট রেকর্ড শেষ। এখন রেফারেন্সের সাথে তুলনা চালান।', 'ready');
+      }
+    }
+    readerChunks = [];
+    discardReaderRecording = false;
+    releaseReaderLease();
+    updateReaderDemoControls();
+  }
+
+  function startReaderRecording(role) {
+    role = role === 'reference' ? 'reference' : 'test';
+    if (readerRecorder || readerLeaseId) return;
+    var audioModule = engine.getModule('audio-engine');
+    var Recorder = window.MediaRecorder;
+    if (!audioModule || typeof Recorder !== 'function') {
+      var unsupported = readerDemoError('recording_unsupported', 'এই browser-এ microphone recording সমর্থিত নয়; audio file upload করুন।');
+      logError('one-reader recording', unsupported);
+      setReaderDemoResult(unsupported.message, 'unavailable');
+      return;
+    }
+    audioModule.api.acquireLease('one-reader-audio-demo').then(function (grant) {
+      readerLeaseId = grant.leaseId;
+      readerChunks = [];
+      discardReaderRecording = false;
+      readerRecordingRole = role;
+      if (role === 'test') {
+        readerTestBlob = null;
+        $('testAudioFile').value = '';
+        revokeReaderPreview();
+      }
+      try {
+        readerRecorder = new Recorder(grant.stream);
+        readerRecorder.ondataavailable = function (event) {
+          if (event.data && event.data.size) readerChunks.push(event.data);
+        };
+        readerRecorder.onerror = function (event) {
+          var err = event && event.error ? event.error : readerDemoError('recording_failed', 'রেকর্ডিং ব্যর্থ হয়েছে।');
+          logError('one-reader recording', err);
+          setReaderDemoResult(err.message || 'রেকর্ডিং ব্যর্থ হয়েছে।', 'unavailable');
+          try {
+            if (readerRecorder && readerRecorder.state !== 'inactive') readerRecorder.stop();
+          } catch (stopError) {
+            finishReaderRecording();
+          }
+        };
+        readerRecorder.onstop = finishReaderRecording;
+        readerRecorder.start();
+        setReaderDemoResult(role === 'reference'
+          ? 'সঠিক বলে চিহ্নিত reference take রেকর্ড চলছে। শেষ হলে “রেকর্ড থামান” চাপুন।'
+          : 'টেস্ট রেকর্ড চলছে। আয়াত শেষ হলে “রেকর্ড থামান” চাপুন।', 'recording');
+        updateReaderDemoControls();
+      } catch (err) {
+        readerRecorder = null;
+        readerRecordingRole = null;
+        releaseReaderLease();
+        logError('one-reader recording', err);
+        setReaderDemoResult('রেকর্ডিং শুরু করা যায়নি: ' + err.message, 'unavailable');
+        updateReaderDemoControls();
+      }
+    }).catch(function (err) {
+      logError('one-reader microphone', err);
+      setReaderDemoResult(err.message || 'মাইক্রোফোন চালু করা যায়নি।', 'unavailable');
+      updateReaderDemoControls();
+    });
+  }
+
+  function stopReaderRecording() {
+    if (!readerRecorder) return;
+    try {
+      if (readerRecorder.state !== 'inactive') readerRecorder.stop();
+    } catch (err) {
+      logError('stop one-reader recording', err);
+      finishReaderRecording();
+    }
+  }
+
+  function clearReaderAudio() {
+    if (readerRecorder && readerRecorder.state !== 'inactive') {
+      discardReaderRecording = true;
+      try { readerRecorder.stop(); } catch (err) { /* release below */ }
+    }
+    readerRecorder = null;
+    readerRecordingRole = null;
+    readerChunks = [];
+    readerReferenceBlobs = [];
+    releaseReaderLease();
+    readerTestBlob = null;
+    revokeReaderPreview();
+    $('referenceAudioFiles').value = '';
+    $('testAudioFile').value = '';
+    $('readerTestPreview').src = '';
+    $('readerTestPreview').hidden = true;
+    setReaderDemoResult('অন্তত একটি রেফারেন্স ও একটি টেস্ট রেকর্ডিং বেছে নিন।', '');
+    updateReaderDemoControls();
   }
 
   /* ---------------- microphone lease ---------------- */
@@ -505,6 +861,31 @@
     $('btnMicOn').onclick = acquireMic;
     $('btnMicOff').onclick = releaseMic;
 
+    $('referenceAudioFiles').onchange = function () {
+      setReaderDemoResult('Reference ফাইল বাছা হয়েছে। Test take দিন বা রেকর্ড করুন।', 'ready');
+      updateReaderDemoControls();
+    };
+    $('testAudioFile').onchange = function () {
+      var files = selectedFiles('testAudioFile');
+      readerTestBlob = null;
+      if (files.length) {
+        previewReaderBlob(files[0]);
+        setReaderDemoResult('Test ফাইল বাছা হয়েছে। লোকালি তুলনা চালাতে পারেন।', 'ready');
+      } else {
+        revokeReaderPreview();
+        $('readerTestPreview').src = '';
+        $('readerTestPreview').hidden = true;
+      }
+      updateReaderDemoControls();
+    };
+    $('btnReaderRecordReference').onclick = function () { startReaderRecording('reference'); };
+    $('btnReaderRecordStart').onclick = function () { startReaderRecording('test'); };
+    $('btnReaderRecordStop').onclick = stopReaderRecording;
+    $('btnReaderCompare').onclick = compareReaderAudio;
+    $('btnReaderClear').onclick = clearReaderAudio;
+    setReaderDemoResult('অন্তত একটি রেফারেন্স ও একটি টেস্ট রেকর্ডিং বেছে নিন।', '');
+    updateReaderDemoControls();
+
     $('btnCopy').onclick = function () {
       if (!lastReport) return;
       var txt = JSON.stringify(lastReport, null, 2);
@@ -526,6 +907,11 @@
 
     $('inpSurah').oninput = updateAyahHint;
     window.addEventListener('beforeunload', function () {
+      if (readerRecorder && readerRecorder.state !== 'inactive') {
+        try { readerRecorder.stop(); } catch (e) { /* release below */ }
+      }
+      releaseReaderLease();
+      revokeReaderPreview();
       if (engine.getModule('audio-engine')) {
         try { engine.getModule('audio-engine').api.dispose(); } catch (e) { /* ignore */ }
       }
@@ -540,7 +926,7 @@
     registerModules();
     renderStatus();
     renderSession();
-    renderAI();
+    renderLocalEngine();
     updateAyahHint();
   }
 

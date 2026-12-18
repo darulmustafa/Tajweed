@@ -61,9 +61,9 @@
   });
 
   /**
-   * Validation status of a tajweed rule / module. Mirrors the vocabulary used by
-   * the Quran Lab SDK calibration data ("validated", "experimental",
-   * "unverified", "off") plus STE's own two additions.
+   * Validation status of a tajweed rule / module. Mirrors the vocabulary in
+   * STE's project-owned local-model calibration data ("validated",
+   * "experimental", "unverified", "off") plus STE's own additions.
    */
   var VALIDATION_STATUS = Object.freeze({
     VALIDATED: 'validated',
@@ -583,9 +583,9 @@
   var KNOWN_LIMITATIONS = Object.freeze([
     'No tajweed rule is expert-validated yet, so no real observation can reach status "possible_issue" in Phase 1.',
     'No Arabic phoneme analysis is implemented (Phase 6).',
-    'No audio is captured or processed by this build; the audio engine is a microphone lease + level meter only (Phase 4).',
+    'The one-reader console can temporarily compare local audio to personal references, but microphone/file audio is not connected to a trained rule-specific recitation model; no Tajweed error verdict is made.',
     'No Quran text, word segmentation or phoneme mapping is bundled. Only surah/ayah metadata is present (Phase 2).',
-    'No Quran-specific AI model is integrated. AI adapter is a capability probe and contract only (Phase 5).',
+    'The project-owned local inference pipeline is implemented, but no trained model or calibrated dataset is attached; voice analysis is unavailable.',
     'Scoring is disabled by design until an expert-verified scoring method exists.'
   ]);
 

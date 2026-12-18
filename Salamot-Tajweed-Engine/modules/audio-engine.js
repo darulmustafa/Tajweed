@@ -11,8 +11,10 @@
  * holds it and when it is free.
  *
  * HONESTY CONTRACT
- *  - No audio leaves the device, nothing is recorded, no file is written.
- *  - No phoneme analysis happens here. `analyze()` exists to say so.
+ *  - This module never uploads or persists audio. The test console may use the
+ *    leased stream for an explicit temporary one-reader demo recording.
+ *  - No phoneme analysis happens here. Audio feature extraction is handled by
+ *    the separate project-owned local-recitation-engine once PCM is supplied.
  */
 (function (root, factory) {
   'use strict';
@@ -82,7 +84,7 @@
           recording: false,
           phonemeAnalysis: false,
           note: e.supported
-            ? 'Microphone lease + level meter only. STE records nothing.'
+            ? 'Exclusive microphone lease + level meter. The caller may make an explicit temporary recording from the granted stream.'
             : 'Microphone API unavailable. This is expected outside a browser or on a non-HTTPS origin.'
         };
       },
@@ -214,8 +216,8 @@
       analyze: function () {
         return {
           available: false,
-          reason: 'Phase 1 audio module captures nothing and analyses nothing. ' +
-                  'Phoneme/acoustic analysis arrives in Phases 4-7 behind the AI adapter.'
+          reason: 'The microphone module currently provides a lease and level meter only. ' +
+                  'Live capture is not connected to the project-owned local-recitation-engine yet.'
         };
       },
 

@@ -1,219 +1,124 @@
-# STE Architecture — Phase 1
+# STE Architecture — core + in-house local-engine foundation
 
-Salamot Tajweed Engine **v0.1.0**, build `phase-1`.
+Salamot Tajweed Engine **v0.1.0**, build `phase-1` plus project-owned local analysis
+scaffolding.
 
----
+## 1. Pipeline and current implementation
 
-## 1. The pipeline the brief specifies, and what actually exists today
-
-The brief's target pipeline:
+Target flow:
 
 ```
-Microphone → Audio Processing → AI Model Adapter → Phoneme Analysis
-  → Quran Reference → Tajweed Rules → Timing → Evaluation → Feedback → Report
+Microphone → Audio capture → Local feature extraction → Project-owned local model
+  → Local Quran/phoneme reference → Tajweed rules → Candidate selector
+  → Core evidence gate → Teacher-facing feedback/report
 ```
 
-What Phase 1 actually implements, honestly marked:
-
-| Stage | Phase 1 reality | Where |
+| Stage | Current reality | Location |
 | --- | --- | --- |
-| Microphone | **Lease + level meter only.** No recording, no capture to disk. | `modules/audio-engine.js` |
-| Audio processing | **Not implemented.** | — |
-| AI model adapter | **Capability probe + provider contract.** No model, no inference. | `modules/ai-adapter.js` |
-| Phoneme analysis | **Not implemented.** Explicitly refuses. | — |
-| Quran reference | **Metadata only** (114 surahs, 6236 ayahs). No text. | `modules/quran-reference.js` |
-| Tajweed rules | **Catalog of 24 rules with honest statuses** (15 unverified, 5 not supported, 4 runtime-determined, 0 validated). No detection. | `modules/tajweed-rules.js` |
-| Timing | **Duration arithmetic only.** No madd measurement. | `modules/timing-engine.js` |
-| Evaluation | **Rule-context enrichment; score hard-coded to `null`.** | `modules/evaluation-engine.js` |
-| Feedback | **Bilingual text generation from evidence + rule catalog.** | `modules/feedback-engine.js` |
-| Report | **Complete, schema-versioned, JSON-serialisable.** This part is real. | `ste-core.js` |
+| Microphone | Exclusive lease + level meter; the one-reader demo uses the leased stream for an explicit temporary test recording. | `modules/audio-engine.js`, `ste-test.js` |
+| Audio features | Real in-process MFCC, RMS/dBFS, zero-crossing and quality summary from supplied PCM. | `modules/local-recitation-engine.js` |
+| One-reader demo | Local file decode or temporary mic recording; compares Al-Fatihah 1:2 against same-reader reference takes and reports acoustic deviation only. | `ste-test.js`, `modules/one-ayah-template-model.js` |
+| Local model | In-process contract plus an untrained DTW rule-template prototype for Al-Fatihah 1:2; no voice templates are attached. | `modules/local-recitation-engine.js`, `modules/one-ayah-template-model.js` |
+| Candidate selection | Real validation of rule, calibration threshold and localized audio range; candidate remains uncertain. | `modules/local-recitation-engine.js` |
+| Quran reference | Metadata only (114 surahs, 6236 ayahs); no text or phoneme mapping. | `modules/quran-reference.js` |
+| Tajweed rules | 24 provisional rules; none expert-validated; no live detection. | `modules/tajweed-rules.js` |
+| Timing/evaluation | Duration arithmetic and report enrichment; score always `null`. | `modules/timing-engine.js`, `modules/evaluation-engine.js` |
+| Feedback/report | Bilingual feedback and versioned JSON report. | `modules/feedback-engine.js`, `ste-core.js` |
 
-The point of Phase 1 is the **chassis**: session lifecycle, module registry, event bus,
-evidence policy and report schema. Those are done and tested. The analysis stages are
-deliberately empty shells that refuse to pretend.
+The runtime is intentionally **project-owned and local-only**. There is no provider registry,
+remote SDK, inference API, CDN, or URL-based model loader. `ste-test.html` and the
+same-origin development server use a Content Security Policy that restricts network
+connections and scripts to the project origin.
 
-## 2. Why the evidence gate is the centre of the architecture
+## 2. Candidate selector and evidence gate
 
-The brief's strongest requirement is: *never call something a tajweed mistake on the
-strength of an AI confidence number.*
+The local model may propose a rule, confidence and audio region. The selector requires:
 
-That is not a UI rule; it is a data rule, so it lives in the core and cannot be bypassed
-by a module, a provider or the page:
+- a known rule in the local catalog;
+- a supported rule status;
+- a per-rule threshold from model calibration;
+- a confidence at or above that threshold;
+- a valid region at least 60 ms long and within the analyzed clip.
+
+A selected item is `review_candidate` with `assessmentStatus: 'uncertain'`. It is not a
+confirmed mistake. The core remains the only authority for any `possible_issue` report:
 
 ```
 raw observation (status: possible_issue)
         │
         ▼
 ┌──────────────────────────────────────────────────────────┐
-│ EVIDENCE GATE  (ste-core.js → evaluateEvidence)          │
-│                                                          │
+│ EVIDENCE GATE (ste-core.js → evaluateEvidence)            │
 │  1. ≥ 2 independent sources?                             │
-│  2. if source = ai_model: confidence ≥ 0.90?             │
-│  3. if source = ai_model: concrete audio range + ≥ 60ms? │
-│  4. if source = manual: a named verifier?                │
-│  5. rule id known to the catalog?                        │
-│  6. rule validation_status ∈ {validated}?                │
-│  7. rule is not not_supported?                           │
+│  2. model confidence meets policy and has a time range?  │
+│  3. rule id known and rule expert-validated?             │
+│  4. rule is not marked not_supported?                    │
+│  5. demo data and missing verifier are refused?          │
 └──────────────────────────────────────────────────────────┘
         │ pass                      │ fail
         ▼                           ▼
-  possible_issue            uncertain  (rawStatus + reasons kept)
+  possible_issue            uncertain (reasons preserved)
 ```
 
-Guarantees that follow:
+The gate is tested both ways: it refuses unsupported/unvalidated claims and can pass a
+synthetic expert-validated test rule. A high confidence number alone cannot pass it.
 
-- **A demo observation can never be an issue.** Rule 0: `demo: true` always downgrades.
-- **A high AI confidence alone can never be an issue.** It fails rules 1, 5 and 6.
-- **An unverifiable rule can never be an issue**, even with two sources and 0.99
-  confidence — because no rule in the catalog is `validated` yet, **every real issue is
-  downgraded in Phase 1**. That is the intended state, not a bug.
-- **Downgrades are recorded, not hidden.** `rawStatus`, `evidence.reasons`,
-  `evidence.flags` and the `observation:downgraded` event preserve what the caller
-  claimed.
-- **A `match` on a `not_supported` rule is also downgraded.** STE must not imply a pass
-  for something it cannot check.
+## 3. Local model boundary
 
-The gate is unit-tested in both directions: it refuses AI-only claims, and it *does*
-pass a synthesised validated rule, proving it is a real gate and not a blanket refusal.
+`local-recitation-engine.js` has no `fetch`, XHR, WebSocket or provider fallback. A model
+must declare `schemaVersion: 'ste-local-model/v1'`, `origin: 'project'`,
+`execution: 'in_process'`, `networkAccess: false`, and an `infer()` function. The app's CSP
+also restricts `connect-src` to `'self'`.
 
-## 3. Module system
+The model receives extracted features and an ayah target, not an external endpoint. Raw PCM
+and feature matrices are not returned in the analysis result. The one-ayah DTW code is
+present but has no trained templates, so the page has no model attached and `analyze()`
+returns `available: false`. It never simulates detection. When fitted, that prototype can
+only nominate a whole-ayah review candidate; it cannot locate an exact word or letter.
 
-A module is a plain object:
+A calibration entry marked `validated` must carry a named reviewer, evaluation-dataset id,
+false-alarm rate and sample count. A `validated` local threshold alone does not override the
+rule catalog's expert-review status or the core evidence gate.
+
+## 4. Modules and lifecycle
+
+A module has a plain-object interface:
 
 ```js
 {
-  name: 'tajweed-rules',      // unique, [a-z0-9._-]
+  name: 'tajweed-rules',
   version: '0.1.0',
-  phase: 3,                    // which roadmap phase it belongs to
-  kind: 'rules',               // reference | rules | capture | ai | analysis | presentation
+  phase: 3,
+  kind: 'rules',
   validationStatus: 'unverified',
   capabilities: ['rule_catalog', 'rule_resolution'],
-  requires: [],                // names of modules that must be registered first
-  api: { ... },                // the module's own surface
-  validate: function () { return true; }   // optional self-check; string = reject reason
+  requires: [],
+  api: { /* module methods */ },
+  validate: function () { return true; }
 }
 ```
 
-Lifecycle:
+`registerModule()` checks shape, uniqueness, dependencies and module self-validation.
+`status` is `ready`, `blocked`, `invalid` or `error`. Events cover module registration,
+sessions, observations and errors; a failing listener cannot break the engine.
 
-1. `registerModule(def)` validates shape, name, version, uniqueness, then calls
-   `validate()`. A returned string (or a throw) rejects registration with
-   `module_failed_validation`.
-2. `status` becomes `ready`, or `blocked` if a declared `requires` target is missing.
-   Blocked modules are visible but not claimed as working.
-3. `setModuleError(name, msg)` marks a runtime fault as `error` without crashing the
-   engine.
+## 5. Rule resolution and reports
 
-Registration is **not** cosmetic: the presence of `tajweed-rules` changes what the
-evidence gate is allowed to conclude (see §5).
+The core resolves rules from an explicit `ruleResolver`, then from the registered
+`tajweed-rules` module. A missing catalog or unknown rule causes an `uncertain` result with
+a recorded reason. `runtime_determined` statuses may be resolved from project-local
+calibration data; no external model status is read.
 
-## 4. Events
+Reports use `ste-report/v1`, carry the policy and limitations used, quarantine demo data,
+and preserve a nullable score. `score` remains `null` until an expert-verified scoring
+method exists.
 
-| Event | Fired when | Payload |
-| --- | --- | --- |
-| `engine:ready` | inside `create()` | engine id, version, policy version |
-| `module:registered` | registration succeeds | public module view |
-| `module:rejected` | duplicate or failed self-validation | name, code, message |
-| `session:started` | `startSession()` | session snapshot |
-| `observation:added` | `addObservation()` | normalised observation |
-| `observation:downgraded` | gate lowered a status | id, rawStatus, status, reasons |
-| `observation:rejected` | input validation failed | field-level errors |
-| `session:finished` | `finishSession()` | full report |
-| `session:reset` | `resetSession()` | what was discarded |
-| `error` | module/listener failure | scope, message |
+## 6. Deliberately absent
 
-`on()` returns an unsubscribe function. A throwing listener cannot break the engine; it is
-reported on the `error` event instead. Because `engine:ready` fires *inside* `create()`, a
-caller cannot subscribe in time — hence the `onReady` option.
+- trained rule-specific model weights and measured rule thresholds;
+- automatic microphone-to-rule-model inference (the one-reader comparator currently emits acoustic deviation only);
+- licensed Quran text, word segmentation and phoneme map;
+- fully implemented makhraj or tajweed detection;
+- accuracy/precision/recall claims or a score.
 
-## 5. Rule resolution — the subtle part
-
-`normaliseObservation()` needs a rule object to apply rules 5–7 of the gate. Resolution
-order:
-
-1. `create({ ruleResolver })` — explicit, used by tests and embedders.
-2. The registered `tajweed-rules` module's `resolve()`.
-3. `null`.
-
-`null` means "no catalog": the gate appends `rule_catalog_unavailable` and the claim
-becomes `uncertain`. This was a real defect caught by the test suite during development —
-the first implementation only consulted option (1), so every claim was marked
-"catalog unavailable" even with the rules module loaded. It is fixed and covered by tests.
-
-### `runtime_determined` rules
-
-Some rules' verifiability depends on the loaded model build (e.g. ghunnah thresholds, or
-gemination, which the current Quran Lab release marks `off`). These carry
-`validation_status: "runtime_determined"` in the catalog and are resolved by looking up
-the model head named in the rule's own `supported_ai_features` inside the attached
-calibration. With no calibration attached they resolve to `unverified` — the safe answer.
-STE never hard-codes "gemination works" because a future build may change it.
-
-## 6. Report schema (`ste-report/v1`)
-
-```jsonc
-{
-  "schemaVersion": "ste-report/v1",
-  "reportId": "report-...",
-  "engineVersion": "0.1.0",
-  "sessionId": "session-...",
-  "dataClassification": "empty | demo_only | mixed | real",
-  "isDemoData": true,
-  "demoNotice": "…",
-  "summary": {
-    "totalObservations": 3,
-    "assessedObservations": 2,      // demo excluded
-    "demoObservations": 1,
-    "byStatus": { "match": 1, "uncertain": 1, "possible_issue": 0 },
-    "byStatusIncludingDemo": { … },
-    "bySourceAssessed": { "ai_model": 1, "rule_engine": 1, "manual": 0 },
-    "downgradedToUncertain": 1,
-    "assessmentStatus": "insufficient_data | provisional",
-    "verifiedIssues": 0,
-    "ruleBreakdown": { }
-  },
-  "score": null,                     // ALWAYS null in Phase 1
-  "scoreStatus": "not_available",
-  "scoreNote": "…",
-  "observations": [ … ],
-  "demoObservations": [ … ],
-  "limitations": [ … ],
-  "disclaimer": "…",
-  "evidencePolicy": { … },
-  "moduleStatus": [ … ]
-}
-```
-
-Design decisions worth noting:
-
-- **`score: null` is structural, not an omission.** The evaluation module cannot inject a
-  score: the core discards any report whose `schemaVersion` changed, and a test asserts a
-  malicious module cannot set `score: 100`.
-- **Demo data is quarantined twice**: excluded from `byStatus`, and separated into
-  `demoObservations`.
-- **`assessmentStatus` never says "pass".** An empty session is `insufficient_data`.
-- **The policy that produced the report travels with it**, so an old report can always be
-  re-interpreted.
-
-## 7. Why the audio module takes a lease
-
-The brief warns that the existing microphone tracker and a new audio engine must not
-conflict, and that only one session may control the microphone at a time.
-
-`acquireLease(holder)` returns a promise for an exclusive lease id. A second acquire is
-rejected with `code: 'lease_busy'` naming the current holder. `releaseLease(id)` refuses a
-mismatched id so one holder cannot steal another's microphone. On `beforeunload` the page
-calls `dispose()`, which stops every track — no hot mic is left behind.
-
-Nothing is recorded. `analyze()` returns `{ available: false, reason: … }` on purpose.
-
-## 8. What is intentionally absent
-
-- No phoneme layer, no forced alignment, no madd measurement.
-- No scoring, no grading, no "accuracy %".
-- No Quran text (only counts and transliterated names).
-- No model, no key, no network calls at runtime.
-- No service worker, no build step, no npm dependency.
-
-Anything in that list that a user might expect is stated on the test page, in the report
-`limitations`, and in the feedback text.
+See [`LOCAL-ENGINE.md`](LOCAL-ENGINE.md) for data, privacy, evaluation and model gates.

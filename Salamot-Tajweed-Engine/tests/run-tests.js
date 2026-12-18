@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Runner for the STE Phase 1 test suite.
+ * Runner for the STE core + local-engine test suite.
  *
  *   node Salamot-Tajweed-Engine/tests/run-tests.js
  *

@@ -1,178 +1,157 @@
 # STE Development Roadmap
 
-Phase 1 is complete. Each later phase has an explicit **exit gate** — the next phase does
-not start until it is met, per the brief's rule "প্রতিটি Phase-এর সফলতা যাচাই না করে
-পরবর্তী Phase-এ যাবে না".
+Every phase has an explicit exit gate. The project is committed to a **project-owned local
+engine**: no third-party recitation website, SDK, hosted inference API or remote model
+provider will be used at runtime.
 
 ---
 
-## Phase 1 — Core architecture and testing ✅ DONE
+## Phase 1 — Core architecture and safety ✅
 
-**Delivered:** `ste-core.js` (module registry, event bus, session lifecycle, evidence gate,
-report schema), 7 module shells, 2 datasets, test console, 122 automated tests, 6 documents.
+**Delivered:** session lifecycle, module registry, event bus, evidence policy, report schema,
+provisional rule catalog, test console and test suite.
 
-**Honest scope:** no audio analysis, no Quran text, no AI model, no scoring.
-
-**Exit gate:** all 122 tests pass; no rule claims `validated`; `score` is always `null`.
-✅ Met.
+**Exit gate:** core tests pass; no unreviewed rule is marked validated; score remains `null`.
 
 ---
 
-## Phase 2 — Quran Reference Engine
+## Phase 2 — Quran reference data 🔒
 
-**Goal:** the actual reference text and word segmentation, from a licensed source.
+**Goal:** provide a local, licensed, versioned reference for the selected riwayah.
 
-**Work:**
+**Work:** choose the source/licence with the repository owner; add Uthmani text, word
+segmentation, ayah boundaries and provenance; spot-check the data against an independent
+mushaf; keep the dataset bundled with the application or served by the project itself.
 
-1. **Choose the source.** Two options, both requiring the owner's decision:
-   - reuse `data/quran/` (`words-0xx.js` + QCF4 Hafs fonts) already present in
-     `darulmustafa/AlquranEpoint`, which is already shipping and already attributed; or
-   - ingest a published dataset (e.g. Tanzil, Quran.com API exports) after reading its
-     licence.
-2. **Never transcribe from memory.** Every string must come from the chosen dataset.
-3. Implement `lookupText()` and `getWordSegmentation()` for real, replacing the refusal
-   stubs.
-4. Add word-level indices and ayah positions; verify against the 6236 core table.
-5. Record source, edition, licence and version in `data/quran-reference.json`
-   `dataset.provenance` and in this document.
-
-**Exit gate:** 114 surahs, 6236 ayahs, spot-checked word counts against an independent
-copy; `dataset.contains.quran_text === true`; provenance complete; a test asserts the word
-counts match the sum of per-ayah counts.
-
-**Risk:** licence. Do not proceed on a dataset whose terms are unreadable.
+**Exit gate:** provenance and licence are complete; all 114 surahs and 6236 Kufi ayahs are
+verified; word segmentation and text checks pass. No transcription from memory or runtime
+fetch from an outside website.
 
 ---
 
-## Phase 3 — Tajweed Rules Database
+## Phase 3 — Tajweed rule specification and expert review 🔒
 
-**Status:** a 24-rule catalog exists with honest statuses, but it is **not** a detection
-engine and **not** expert-reviewed.
+**Goal:** turn the provisional 24-rule catalog into clear, machine-checkable definitions.
 
-**Remaining work:**
+**Work:** specify exact triggers, acceptable recitation variants, waqf/wasl boundaries,
+expected phoneme/timing evidence and failure modes. A qualified tajweed teacher must review
+each rule intended for automatic feedback. Mark rules `not_supported` where audio cannot
+reliably establish them.
 
-1. Complete the taxonomy (currently strongest on noon/meem sakinah, madd, qalqalah,
-   lam/ra; thinner on sifat detail).
-2. For each rule, define the precise machine-checkable condition — this is the hard part
-   and where most rules will be re-classified as `not_supported`.
-3. Expert review (can be brought forward from Phase 10 for the highest-value rules).
-
-**Exit gate:** every rule has a documented checkable condition or is explicitly
-`not_supported`; at least one rule reaches `validated` with a named reviewer.
+**Exit gate:** each rule is either explicitly unsupported or has a signed-off definition and
+local reference examples.
 
 ---
 
-## Phase 4 — Audio Processing Engine
+## Phase 4 — Audio capture and local preprocessing 🟡
 
-**Goal:** turn microphone audio into frames the model can consume.
+**Delivered in the one-reader demo:** local audio-file decoding, temporary MediaRecorder
+capture through the exclusive microphone lease, PCM-to-MFCC extraction, and same-reader
+reference comparison for Al-Fatihah 1:2. Audio remains in page memory; clear/stop controls
+release the lease. This detects only acoustic deviation from the selected reference takes.
 
-**Work:** capture path (Web Audio, 16 kHz mono), framing, level/VAD, and a
-`session.push(samples)`-shaped hand-off. Reuse the lease from Phase 1 — do not open a second
-stream.
+**Remaining:** test microphone permissions/codecs in real browsers and Android WebViews;
+measure latency/memory; improve quality checks; connect any future labeled rule model to the
+capture flow. The current comparator is not rule-aware.
 
-**Exit gate:** a recorded take produces correctly-sized sample blocks; `dispose()` always
-releases the device; measured latency on target Android hardware.
-
-**Blocker to note now:** the Quran Lab SDK runs inference inside its own frame and asks for
-the microphone itself. STE must therefore choose *one* of: hand its own captured audio to
-the SDK via `model.session()` + `session.push()`, or let the SDK own the microphone and have
-STE observe. This decision must be taken before writing capture code, not after.
+**Exit gate:** known PCM inputs yield deterministic feature frames; capture is temporary,
+explicit and released on stop/unload; device resource use is documented.
 
 ---
 
-## Phase 5 — Quran-specific AI Model Adapter
+## Phase 5 — Consent-based, expert-labelled recitation corpus 🔒
 
-**Blocked on:** a web key, a registered https origin, device tests, and measured false-alarm
-rates. See `AI-MODEL-RESEARCH.md` §3 for the full prerequisite list.
+**Goal:** collect data that can teach and test the project's own model. The personal demo
+is intentionally single-reader and does not generalize to other reciters.
 
-**Work:** implement one provider behind the existing contract; read `calibration.json` and
-pass it to `tajweed-rules.attachModelCalibration()`; never hard-code a threshold.
+**Work:** obtain diverse correct and targeted-incorrect samples from multiple reciters;
+record selected riwayah, ayah, rule id, ground-truth label, time range, reviewer, consent and
+licence; resolve disagreements; split train/validation/test by reciter, not by clip.
 
-**Exit gate:** model output flows into observations; calibration drives `runtime_determined`
-statuses; STE's own false-alarm rate measured on correct recitation and published.
-
----
-
-## Phase 6 — Arabic Phoneme Analysis
-
-**Goal:** map model tokens to expected units per ayah. The SDK's `model.reference` already
-provides expected units keyed by surah/ayah — join to it instead of inventing a parallel
-vocabulary.
-
-**Exit gate:** per-ayah expected sequences for the whole Quran, cross-checked; a unit error
-rate measured on a labelled set.
+**Exit gate:** every sample has rights/consent and expert labels; held-out reciters and class
+balance are documented. Keep voice recordings out of Git unless specifically approved; use
+an appropriate controlled storage path.
 
 ---
 
-## Phase 7 — Timing Analysis
+## Phase 6 — Project-owned local model 🔒
 
-**Goal:** madd and ghunnah duration checks against a calibrated baseline.
+**Groundwork delivered:** `one-ayah-template-model.js` contains an experimental DTW template
+classifier scoped to Al-Fatihah 1:2. It has no recorded templates and is not trained; it
+only emits review candidates after separate speaker-labelled training/calibration examples
+are supplied.
 
-**Exit gate:** measured counts for madd tabeei on correct recitation with a low false-alarm
-rate. Madd lazim and muttasil stay `unverified` until proven — the model's own docs call
-them the weakest classes.
+**Goal:** train/build the model and run inference inside the app or project-controlled
+runtime, with no remote inference service.
 
----
+**Work:** choose model architecture and training process; build a versioned token/phoneme
+vocabulary that joins to the local Quran reference; export model artifacts in a format
+supported on target devices; provide per-rule calibration and conservative abstention.
+No model should be marked validated just because it runs.
 
-## Phase 8 — Tajweed Evaluation Engine
-
-**Goal:** real rule evaluation on top of phases 6–7, replacing `computeScore()`'s refusal.
-
-**Exit gate:** every flagged observation traces to a `validated` rule **and** a measured
-false-alarm rate. Until then the core's gate keeps downgrading claims, by design.
-
----
-
-## Phase 9 — Teacher Feedback Engine
-
-**Status:** text generation exists (`ste-feedback/v1`), currently driven by demo evidence.
-Remaining: richer per-rule practice guidance, progress comparison across sessions, and
-Bengali review by a teacher.
-
-**Exit gate:** a tajweed teacher approves the wording for all rules flagged in production.
+**Exit gate:** reproducible model build; all model files and code have documented ownership
+and licence; inference works offline on target devices; measured memory, latency and
+battery use.
 
 ---
 
-## Phase 10 — Expert Validation and Testing
+## Phase 7 — Alignment and candidate selection 🟡
 
-**Goal:** real accuracy numbers.
+**Delivered in groundwork:** local candidate selector validates rule ids, thresholds and
+localized audio ranges, then labels candidates as uncertain teacher-review prompts.
 
-**Work:** a labelled corpus of correct and incorrect recitations; precision/recall per rule;
-a published methodology. Expert sign-off is the gate for `validation_status: validated`.
+**Remaining:** connect model output to local text/phoneme references; align units to words
+and milliseconds; test low-confidence, missing-data and accepted-variant cases.
 
-**Exit gate:** per-rule accuracy published, including where STE is weak. No rule becomes
-`validated` without a named reviewer.
-
----
-
-## Phase 11 — AL QURAN KAREEM Integration
-
-**Not started, and blocked on a decision:** see §"Open decisions". The existing app is in a
-different repository. Integration must not remove any existing feature (reader, audio
-player, bookmark, last position, qibla, prayer times, tracker, theme), and only one audio
-session may hold the microphone at a time — the lease already enforces this.
+**Exit gate:** every candidate points to a correct ayah/rule/time range or abstains. No
+unsupported rule is surfaced as an error.
 
 ---
 
-## Phase 12 — Full Quran Expansion
+## Phase 8 — Per-rule evaluation and calibration 🔒
 
-Roll out to all 114 surahs, with per-surah QA and a fallback when the model cannot process a
-verse (return "not assessed", never a guess).
+**Goal:** measure the system on held-out reciters before learners rely on it.
+
+**Work:** report precision, recall, false-positive rate on correct recitations, false-negative
+rate, coverage/abstention and calibration for each rule. Include confidence intervals and
+failure examples. Avoid one blended accuracy number that hides weak rules.
+
+**Exit gate:** independent evaluation is reproducible and signed off by a qualified
+reviewer. The intended 80–90% target remains a hypothesis until measured.
 
 ---
 
-## Open decisions for the repository owner
+## Phase 9 — Teacher feedback and accessibility
 
-1. **Where does STE live?** This repo (`Tajweed`) is empty; the app is in
-   `AlquranEpoint`. Options: (a) keep STE here and load it into the app later, (b) move it
-   into the app repo, (c) publish it as a standalone Pages demo and embed it.
-2. **Which Quran text source?** Reuse the app's existing `data/quran/` or ingest a new
-   licensed dataset. This blocks Phase 2.
-3. **Who is the expert reviewer** for Phase 3/10? Without a named reviewer, `validated` can
-   never be reached and STE will keep downgrading every claim to `uncertain` — correctly, but
-   the engine will never be useful.
-4. **Is a backend acceptable?** GitHub Pages cannot run model server code. If a future model
-   needs server inference, hosting must change; that is a product decision, not a technical
-   detail.
-5. **Branch naming:** Phase 1 lives on `arena/dbd46d9a-tajweed` rather than
-   `feature/salamot-tajweed-engine` (environment constraint — see `REPOSITORY-AUDIT.md` §4).
+**Goal:** make candidate results understandable, respectful and useful for practice.
+
+**Work:** Bengali review, timestamp playback, side-by-side expected text, user correction
+flow and accessible controls. A teacher must approve wording for any rule surfaced.
+
+**Exit gate:** teacher-reviewed Bengali/English feedback and explicit abstention messaging.
+
+---
+
+## Phase 10 — Product integration 🔒
+
+The Quran reader/app is in another repository. Integration requires an owner decision and
+must preserve existing reader/player/bookmark/qibla/prayer-time features. The exclusive
+microphone lease remains the authority so two modules cannot own the mic at once.
+
+---
+
+## Phase 11 — Controlled expansion
+
+Roll out one riwayah and one validated rule at a time, then expand per-surah after QA. If the
+model cannot confidently process an ayah or recording, return “not assessed”—never guess.
+
+---
+
+## Current blockers
+
+1. Licensed Quran text/word/phoneme reference.
+2. Named qualified reviewer for the rule definitions.
+3. Consent and secure storage plan for labelled voice data.
+4. Model-training/evaluation plan and target Android hardware.
+5. Decision on where the finished app and larger model artifacts will be hosted. Runtime
+   inference must remain project-owned/local; no external provider fallback.

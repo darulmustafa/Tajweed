@@ -125,7 +125,7 @@
           available: false,
           phonemes: null,
           reason: 'Phoneme mapping is a Phase 6 deliverable and must join to the ' +
-                  'AI model vocabulary rather than a hand-written table.'
+                  'project-owned local model vocabulary rather than an unverified hand-written table.'
         };
       },
 
