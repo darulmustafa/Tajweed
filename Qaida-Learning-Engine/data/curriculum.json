@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "qaida-curriculum/v1",
+  "titleBn": "কায়দা থেকে আয়াত",
+  "reading": {
+    "riwayah": "Hafs 'an Asim",
+    "tariq": null,
+    "status": "needs_teacher_confirmation"
+  },
+  "status": "outline_only",
+  "noteBn": "এটি প্রস্তাবিত শেখার ক্রম; নির্দিষ্ট কায়দা বই ও শিক্ষকের পদ্ধতি অনুযায়ী পাঠক্রম যাচাই করতে হবে।",
+  "stages": [
+    {
+      "id": "letters",
+      "order": 1,
+      "titleBn": "হরফ পরিচিতি",
+      "goalBn": "আরবি হরফের নাম, আলাদা রূপ এবং শব্দে ব্যবহৃত সংযুক্ত রূপ চিনতে শেখা।",
+      "prerequisites": [],
+      "lessonIds": ["letters-01", "letters-forms-01"],
+      "sampleGlyphs": ["ا", "ب", "ت", "ث", "ج", "ح", "خ"],
+      "assessmentUnit": "letter_identity",
+      "status": "lesson_01_draft"
+    },
+    {
+      "id": "makharij",
+      "order": 2,
+      "titleBn": "মাখরাজ ও হরফের স্বতন্ত্র ধ্বনি",
+      "goalBn": "প্রতিটি হরফের উচ্চারণস্থান ও কাছাকাছি শোনায় এমন হরফের পার্থক্য অনুশীলন করা।",
+      "prerequisites": ["letters"],
+      "lessonIds": ["makharij-groups-01"],
+      "assessmentUnit": "letter_sound",
+      "status": "needs_teacher_content"
+    },
+    {
+      "id": "harakat",
+      "order": 3,
+      "titleBn": "হরকত: যবর, যের, পেশ",
+      "goalBn": "একই হরফে সংক্ষিপ্ত ফাতহা, কাসরা ও দম্মা আলাদা করে পড়া।",
+      "prerequisites": ["letters", "makharij"],
+      "lessonIds": ["harakat-01", "harakat-02"],
+      "sampleGlyphs": ["بَ", "بِ", "بُ"],
+      "assessmentUnit": "letter_vowel",
+      "status": "outline_only"
+    },
+    {
+      "id": "tanwin",
+      "order": 4,
+      "titleBn": "তানউইন",
+      "goalBn": "ফাতহাতাইন, কাসরাতাইন ও দম্মাতাইনের ধ্বনি এবং প্রয়োগ অনুশীলন করা।",
+      "prerequisites": ["harakat"],
+      "lessonIds": ["tanwin-01"],
+      "assessmentUnit": "tanwin_sound",
+      "status": "needs_teacher_content"
+    },
+    {
+      "id": "sukun",
+      "order": 5,
+      "titleBn": "সুকুন / জযম",
+      "goalBn": "সাকিন হরফকে পূর্ববর্তী হরকতের সঙ্গে যুক্ত করে পড়া।",
+      "prerequisites": ["harakat"],
+      "lessonIds": ["sukun-01", "sukun-joined-01"],
+      "assessmentUnit": "consonant_closure",
+      "status": "needs_teacher_content"
+    },
+    {
+      "id": "shaddah",
+      "order": 6,
+      "titleBn": "তাশদীদ / শাদ্দাহ",
+      "goalBn": "একই হরফের দ্বিত্বধ্বনি সঠিকভাবে যুক্ত করে পড়া।",
+      "prerequisites": ["sukun"],
+      "lessonIds": ["shaddah-01"],
+      "assessmentUnit": "gemination",
+      "status": "needs_teacher_content"
+    },
+    {
+      "id": "madd",
+      "order": 7,
+      "titleBn": "মদ্দ ও দীর্ঘ স্বর",
+      "goalBn": "মদ্দের অক্ষর, প্রযোজ্য অবস্থান এবং শিক্ষকের নির্ধারিত মাপ অনুযায়ী দীর্ঘ স্বর অনুশীলন করা।",
+      "prerequisites": ["harakat", "sukun"],
+      "lessonIds": ["madd-letters-01", "madd-types-01"],
+      "assessmentUnit": "madd_duration",
+      "status": "needs_teacher_rules_and_audio"
+    },
+    {
+      "id": "joined-reading",
+      "order": 8,
+      "titleBn": "বর্ণ জোড়া থেকে শব্দ",
+      "goalBn": "আগের ধাপের হরফ ও চিহ্ন মিলিয়ে ছোট শব্দ এবং সংযুক্ত পাঠ পড়া।",
+      "prerequisites": ["tanwin", "shaddah", "madd"],
+      "lessonIds": ["joined-letters-01", "short-words-01"],
+      "assessmentUnit": "letter_sequence",
+      "status": "needs_teacher_content"
+    },
+    {
+      "id": "tajweed-rules",
+      "order": 9,
+      "titleBn": "প্রাথমিক তাজবিদের নিয়ম",
+      "goalBn": "কলকলা, গুন্নাহ, নুন/মীম সাকিনাহ এবং অন্যান্য নিয়মের নির্দিষ্ট অবস্থান শনাক্ত ও অনুশীলন করা।",
+      "prerequisites": ["joined-reading"],
+      "lessonIds": ["qalqalah-01", "ghunnah-01", "noon-meem-01"],
+      "assessmentUnit": "rule_instance",
+      "status": "needs_teacher_rules_and_audio"
+    },
+    {
+      "id": "waqf",
+      "order": 10,
+      "titleBn": "ওয়াকফ ও ওয়াসল",
+      "goalBn": "থেমে বা চালিয়ে পড়ার সময় উচ্চারণ ও মদ্দের প্রভাব আলাদা করে অনুশীলন করা।",
+      "prerequisites": ["madd", "tajweed-rules"],
+      "lessonIds": ["waqf-wasl-01"],
+      "assessmentUnit": "pause_context",
+      "status": "needs_teacher_content"
+    },
+    {
+      "id": "words-to-ayah",
+      "order": 11,
+      "titleBn": "শব্দ, বাক্যাংশ ও আয়াত",
+      "goalBn": "প্রত্যাশিত হরফ/হরকত ও নিয়মের অবস্থানের সঙ্গে অডিও মিলিয়ে আয়াতভিত্তিক ফল তৈরি করা।",
+      "prerequisites": ["waqf", "joined-reading"],
+      "lessonIds": ["phrase-01", "ayah-01"],
+      "assessmentUnit": "ayah_alignment",
+      "status": "needs_quran_text_alignment_and_labeled_audio"
+    }
+  ],
+  "attemptLabels": ["correct", "needs_practice", "uncertain", "teacher_review"],
+  "accuracyPolicy": {
+    "targetRangePercent": [80, 90],
+    "status": "not_measured",
+    "noteBn": "এই লক্ষ্য কোনো বর্তমান ফল নয়। শিক্ষক-চিহ্নিত, আলাদা রাখা পরীক্ষার নমুনায় প্রতি ধাপ ও নিয়মে পরিমাপ করতে হবে।"
+  }
+}
